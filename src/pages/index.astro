@@ -1,71 +1,156 @@
 ---
 import Base from '../layouts/Base.astro';
-import site from '../data/site.json';
+import VideoCard from '../components/VideoCard.astro';
 import questions from '../data/questions.json';
-import videos from '../data/videos.json';
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-// 建置當天（台灣時間）YYYY-MM-DD
-const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
-const latest = questions
-  .filter((q) => q.status !== '已上片' && q.date >= today)
+import spots from '../data/spots.json';
+import { articles, site, href, thumb, thumbSrcset, articleUrl, fmtDate, weekday, categoryCounts, today } from '../lib/site';
+import { japanSvg } from '../lib/japanSvg';
+
+const now = today();
+const upcoming = questions
+  .filter((q) => q.status !== '已上片' && q.date >= now)
   .sort((a, b) => a.date.localeCompare(b.date) || a.n - b.n)
-  .slice(0, 3);
-const done = questions.filter((q) => q.status === '已上片');
-const newest = videos.slice(0, 6);
+  .slice(0, 4);
+const done = questions.filter((q) => q.status === '已上片').length;
+const latest = articles[0];
+const newest = articles.slice(0, 6);
+const topics = categoryCounts();
+const map = japanSvg(spots as any[]);
+const spotCount = spots.length;
+
+const origin = new URL(href('/'), Astro.site).href;
+const ld = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${origin}#website`,
+      url: origin,
+      name: site.name,
+      description: site.tagline,
+      inLanguage: 'zh-Hant',
+      publisher: { '@id': `${origin}#org` },
+    },
+    {
+      '@type': 'Organization',
+      '@id': `${origin}#org`,
+      name: site.name,
+      url: origin,
+      logo: { '@type': 'ImageObject', url: new URL(href('/avatar.jpg'), Astro.site).href, width: 400, height: 400 },
+      sameAs: [site.links.youtube, site.links.instagram, site.links.threads],
+    },
+  ],
+};
 ---
-<Base>
-  <section class="hero">
-    <h1>{site.name}</h1>
-    <p>{site.tagline}</p>
-    <a class="btn" href={site.links.youtube}>到 YouTube 看影片</a>
-    <a class="btn" href={`${base}/questions/`}>瀏覽問題庫</a>
+<Base fullTitle={`${site.name}｜日本旅遊問題，一支影片回答一題`} description={`${site.tagline}從機票、機場、免稅到景點與行程，大豆用影片和文章回答台灣人去日本最常問的 1000 個問題。`} ld={ld}>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-text">
+      <p class="eyebrow">YouTube @{site.handle}</p>
+      <h1 class="hero-title" id="hero-title">大豆的<span class="num">1000</span>個<br />日本問題</h1>
+      <p class="hero-tag">{site.tagline}</p>
+      <ul class="hero-stats">
+        <li><b>{articles.length}</b>支影片</li>
+        <li><b>1000</b>題問題庫</li>
+        <li><b>{spotCount}</b>個地圖景點</li>
+      </ul>
+      <div class="btns">
+        <a class="btn btn-red" href={site.links.youtube} rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.8 15.1V8.9l5.7 3.1-5.7 3.1Z"/></svg>
+          到 YouTube 訂閱
+        </a>
+        <a class="btn btn-ghost" href={href('/questions/')}>瀏覽問題庫</a>
+      </div>
+    </div>
+    <a class="feature" href={articleUrl(latest)}>
+      <span class="thumb">
+        <img src={thumb(latest.youtubeId)} width="1280" height="720" alt={latest.title} fetchpriority="high" decoding="async" />
+        <span class="dur">{latest.duration}</span>
+      </span>
+      <span class="feature-body">
+        <span class="kicker"><span class="new">最新影片</span><span>{latest.category}</span><time datetime={latest.date}>{fmtDate(latest.date)}</time></span>
+        <p class="feature-title">{latest.title}</p>
+      </span>
+    </a>
   </section>
 
-  <section>
-    <h2>最新影片</h2>
-    <div class="cards">
-      {newest.map((v) => (
-        <div class="card">
-          <h3>{v.title}</h3>
-          <p>{v.date.replace(/-/g, '/')} 上片</p>
-          <p>
-            <a href={v.url}>看影片</a>
-            {v.q && <> ・<a href={`${base}/questions/#${v.q}`}>問題庫 {v.q}</a></>}
-          </p>
-        </div>
+  <section class="sec" aria-labelledby="sec-new">
+    <div class="sec-head">
+      <div>
+        <h2 id="sec-new">最新影片</h2>
+        <p>每支影片都有一篇文字版，附章節與資料來源。</p>
+      </div>
+      <a class="more" href={href('/videos/')}>全部影片 →</a>
+    </div>
+    <div class="grid">
+      {newest.map((a) => <VideoCard a={a} />)}
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="sec-topic">
+    <div class="sec-head">
+      <h2 id="sec-topic">依主題看</h2>
+      <a class="more" href={href('/videos/')}>所有分類 →</a>
+    </div>
+    <div class="topics">
+      {topics.map((t) => (
+        <a class="topic" href={`${href('/videos/')}#${t.name}`}>
+          <span class="thumb"><img src={thumb(t.items[0].youtubeId, 'mqdefault')} srcset={thumbSrcset(t.items[0].youtubeId)} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 46vw, 380px" width="1280" height="720" loading="lazy" decoding="async" alt="" /></span>
+          <span class="topic-label">
+            <span class="topic-name">{t.name}</span>
+            <span class="topic-n">{t.items.length} 支影片<span class="arr" aria-hidden="true"> →</span></span>
+          </span>
+        </a>
       ))}
     </div>
   </section>
 
-  <section>
-    <h2>三條主線</h2>
-    <div class="cards">
-      <div class="card">
-        <h3>日本之最</h3>
-        <p>每個「最」都附官方來源，先懂為什麼，再決定要不要去。</p>
+  {upcoming.length > 0 && (
+    <section class="sec" aria-labelledby="sec-next">
+      <div class="sec-head">
+        <div>
+          <h2 id="sec-next">接下來要回答的問題</h2>
+          <p>1000 題已經全部排好，目前已上片 {done} 題。</p>
+        </div>
+        <a class="more" href={href('/questions/')}>完整問題庫 →</a>
       </div>
-      <div class="card">
-        <h3>行程攻略</h3>
-        <p>路線、交通、票價與住宿，照著走就能出發。</p>
-      </div>
-      <div class="card">
-        <h3>1000個問題</h3>
-        <p>日本旅行的常見疑問，一支影片回答一題。</p>
-      </div>
+      <ol class="timeline">
+        {upcoming.map((q) => (
+          <li>
+            <span class="tl-date">{q.date.slice(5).replace('-', '/')}<small>{weekday(q.date)}</small></span>
+            <span class="tl-dot" aria-hidden="true"></span>
+            <a class="tl-card" href={`${href('/questions/')}#${q.id}`}>
+              <span class="tl-meta"><span class="qpill">{q.id}</span>{q.type}・{q.area}</span>
+              <p class="tl-title">{q.title}</p>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
+
+  <section class="sec promo" aria-labelledby="sec-map">
+    <div>
+      <p class="eyebrow">3D 日本地圖</p>
+      <h2 id="sec-map">1000 個問題，插在日本地圖上</h2>
+      <p>有地點的題目都插上了旗子，可以旋轉、縮放、搜尋景點。紅點是已經上片的題目，點旗子就知道是哪一題。</p>
+      <a class="btn btn-red" href={href('/map/')}>打開 3D 地圖</a>
     </div>
+    <a href={href('/map/')} aria-label="打開 3D 日本地圖" tabindex="-1">
+      <svg class="promo-map" viewBox={map.viewBox} role="img" aria-label="日本地圖與景點分布">
+        <path class="land" d={map.d} />
+        {map.pins.map((p) => <circle class={p.hot ? 'pin hot' : 'pin'} cx={p.x} cy={p.y} r={p.hot ? 7 : 2.6} />)}
+      </svg>
+    </a>
   </section>
 
-  <section>
-    <h2>接下來要回答的問題</h2>
-    <p>1000 題已經全部排好，目前已上片 {done.length} 題。<a href={`${base}/questions/`}>看完整問題庫 →</a></p>
-    <div class="cards">
-      {latest.map((q) => (
-        <div class="card">
-          <span class="tag">{q.type}</span>
-          <h3>{q.title}</h3>
-          <p>{q.id}・{q.area}・預計 {q.date.replace(/-/g, '/')}</p>
-        </div>
-      ))}
+  <section class="sec cta" aria-labelledby="sec-sub">
+    <span class="avatar avatar-lg"><img src={href('/avatar.jpg')} alt="大豆的頻道頭像" width="400" height="400" loading="lazy" /></span>
+    <h2 id="sec-sub">訂閱{site.name}</h2>
+    <p>{site.tagline}新影片上線就會出現在你的 YouTube 首頁。</p>
+    <div class="btns">
+      <a class="btn btn-red" href={site.links.youtube} rel="noopener">到 YouTube 訂閱</a>
+      <a class="btn btn-ghost" href={site.links.instagram} rel="noopener">Instagram</a>
+      <a class="btn btn-ghost" href={site.links.threads} rel="noopener">Threads</a>
     </div>
   </section>
 </Base>

@@ -2,8 +2,8 @@
 import Base from '../layouts/Base.astro';
 import questions from '../data/questions.json';
 import spots from '../data/spots.json';
+import { href, articleByQ, articleUrl, thumb } from '../lib/site';
 const onMap = new Set(spots.map((s: any) => s.id));
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const count = (key: 'type' | 'area') => {
   const m = new Map<string, number>();
@@ -15,25 +15,28 @@ const areas = count('area');
 const done = questions.filter((q) => q.status === '已上片').length;
 const ym = (d: string) => d.slice(0, 7).replace('-', '/');
 ---
-<Base title="問題庫" description="大豆的1000個日本問題：1000 題日本旅遊問題的完整清單，每支影片回答一題。">
-  <h1>問題庫：1000 個日本問題</h1>
-  <p>從 LINE 日本旅遊社群裡大家最常問的問題排起，每天一支影片回答一題。目前已上片 <strong>{done}</strong> 題，其餘照預計時間陸續上線。</p>
+<Base title="問題庫" description="大豆的1000個日本問題：1000 題日本旅遊問題的完整清單，每支影片回答一題，可依類型、地區搜尋。">
+  <header class="page-head">
+    <p class="eyebrow">問題庫</p>
+    <h1>1000 個日本問題</h1>
+    <p>從 LINE 日本旅遊社群裡大家最常問的問題排起，每天一支影片回答一題。目前已上片 <strong>{done}</strong> 題，其餘照預計時間陸續上線。</p>
+  </header>
 
   <div class="qfilter" role="search">
     <label>
       <span>搜尋</span>
-      <input id="q-search" type="search" placeholder="例如：京都、溫泉、JR Pass" />
+      <input id="q-search" class="field" type="search" placeholder="例如：京都、溫泉、JR Pass" />
     </label>
     <label>
       <span>類型</span>
-      <select id="q-type">
+      <select id="q-type" class="field">
         <option value="">全部類型</option>
         {types.map(([t, n]) => <option value={t}>{t}（{n}）</option>)}
       </select>
     </label>
     <label>
       <span>地區</span>
-      <select id="q-area">
+      <select id="q-area" class="field">
         <option value="">全部地區</option>
         {areas.map(([a, n]) => <option value={a}>{a}（{n}）</option>)}
       </select>
@@ -46,20 +49,38 @@ const ym = (d: string) => d.slice(0, 7).replace('-', '/');
   <p class="qcount" aria-live="polite">顯示 <strong id="q-shown">{questions.length}</strong> / {questions.length} 題</p>
 
   <ol class="qlist">
-    {questions.map((q) => (
-      <li id={q.id} data-type={q.type} data-area={q.area} data-done={q.status === '已上片' ? '1' : ''} data-text={`${q.id} ${q.title} ${q.type} ${q.area}`.toLowerCase()}>
-        <span class="qno">{q.id}</span>
-        <div class="qmain">
-          <span class="qtitle">{q.title}</span>
-          <span class="qmeta">{q.type}・{q.area}・{q.status === '已上片' ? `${ym(q.date)} 上片` : `預計 ${ym(q.date)}`}{onMap.has(q.id) && <> ・<a href={`${base}/map/#${q.id}`}>地圖</a></>}</span>
-        </div>
-        {q.video
-          ? <a class="qwatch" href={q.video}>看影片</a>
-          : <span class={`qstat ${q.status === '製作中' ? 'wip' : ''}`}>{q.status}</span>}
-      </li>
-    ))}
+    {questions.map((q) => {
+      const isDone = q.status === '已上片';
+      const art = articleByQ[q.id];
+      return (
+        <li id={q.id} class={isDone ? 'qrow done' : 'qrow'} data-type={q.type} data-area={q.area} data-done={isDone ? '1' : ''} data-text={`${q.id} ${q.title} ${q.type} ${q.area}`.toLowerCase()}>
+          <span class="qno">{q.id}</span>
+          <div class="qmain">
+            {isDone && art && (
+              <a class="qthumb" href={articleUrl(art)} tabindex="-1" aria-hidden="true">
+                <img src={thumb(art.youtubeId, 'mqdefault')} width="320" height="180" loading="lazy" decoding="async" alt={art.title} />
+              </a>
+            )}
+            <div class="qtext">
+              {isDone && art ? <a class="qtitle" href={articleUrl(art)}>{q.title}</a> : <span class="qtitle">{q.title}</span>}
+              <span class="qmeta">{q.type}・{q.area}・{isDone ? `${ym(q.date)} 上片` : `預計 ${ym(q.date)}`}{onMap.has(q.id) && <> ・<a href={`${href('/map/')}#${q.id}`}>地圖</a></>}</span>
+            </div>
+          </div>
+          <div class="qside">
+            {isDone ? (
+              <>
+                {art && <a class="qbtn qbtn-read" href={articleUrl(art)}>看文章</a>}
+                {q.video && <a class="qbtn qbtn-yt" href={q.video} rel="noopener">YouTube</a>}
+              </>
+            ) : (
+              <span class={`qstat ${q.status === '製作中' ? 'wip' : ''}`}>{q.status}</span>
+            )}
+          </div>
+        </li>
+      );
+    })}
   </ol>
-  <p id="q-empty" class="qempty" hidden>沒有符合的題目。想問的問題不在清單裡？歡迎到聯絡頁告訴我。</p>
+  <p id="q-empty" class="qempty" hidden>沒有符合的題目。想問的問題不在清單裡？歡迎到<a href={href('/contact/')}>聯絡頁</a>告訴我。</p>
 
   <script>
     const $ = (id: string) => document.getElementById(id) as HTMLInputElement;

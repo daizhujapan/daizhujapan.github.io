@@ -1,12 +1,55 @@
 ---
 import Base from '../layouts/Base.astro';
+import VideoCard from '../components/VideoCard.astro';
+import questions from '../data/questions.json';
+import { articles, href, fmtDate, weekday, today } from '../lib/site';
+
+const trips = articles.filter((a) => a.category === '行程規劃');
+const now = today();
+const next = questions
+  .filter((q) => q.type === '行程規劃' && q.status !== '已上片' && q.date >= now)
+  .sort((a, b) => a.date.localeCompare(b.date) || a.n - b.n)
+  .slice(0, 6);
 ---
-<Base title="行程攻略" description="日本自由行路線、交通、票價與住宿。">
-  <h1>行程攻略</h1>
-  <p>這裡會放每支行程影片的文字版：每日路線、交通方式、票價與住宿建議。第一個題目是「東京五天自由行」。</p>
-  <div class="card">
-    <span class="tag alt">規劃中</span>
-    <h3>東京五天自由行</h3>
-    <p>內容完成後會連到影片與完整文字攻略。</p>
-  </div>
+<Base title="行程攻略" description="日本自由行行程攻略：每支行程影片的文字版，每日路線、交通方式、票價與住宿建議，以及接下來要上片的行程題目。">
+  <header class="page-head">
+    <p class="eyebrow">行程攻略</p>
+    <h1>行程攻略</h1>
+    <p>這裡放每支行程影片的文字版：每日路線、交通方式、票價與住宿建議。照著走，就能出發。</p>
+  </header>
+
+  <section class="sec" style="margin-top: 32px" aria-labelledby="sec-trips">
+    <div class="sec-head">
+      <h2 id="sec-trips">已上片的行程影片</h2>
+      <a class="more" href={`${href('/videos/')}#行程規劃`}>在影片頁看 →</a>
+    </div>
+    <div class="grid">
+      {trips.map((a) => <VideoCard a={a} />)}
+    </div>
+  </section>
+
+  {next.length > 0 && (
+    <section class="sec" aria-labelledby="sec-next">
+      <div class="sec-head">
+        <div>
+          <h2 id="sec-next">接下來的行程題目</h2>
+          <p>問題庫裡類型為「行程規劃」、還沒上片的近期 {next.length} 題。</p>
+        </div>
+        <a class="more" href={href('/questions/')}>完整問題庫 →</a>
+      </div>
+      <ol class="uplist">
+        {next.map((q) => (
+          <li>
+            <a href={`${href('/questions/')}#${q.id}`}>
+              <span class="up-date"><b>{q.date.slice(5).replace('-', '/')}</b><small>{q.date.slice(0, 4)}・{weekday(q.date)}</small></span>
+              <span>
+                <span class="up-title">{q.title}</span>
+                <span class="up-meta">{q.id}・{q.area}・{q.status}・預計 {fmtDate(q.date)}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )}
 </Base>

@@ -1,56 +1,118 @@
 ---
 import '../styles/global.css';
-import site from '../data/site.json';
+import { articles, site, href, thumb, jsonLd } from '../lib/site';
 
 interface Props {
   title?: string;
   description?: string;
+  /** og:image 絕對網址；預設用最新一支影片的縮圖 */
+  image?: string;
+  imageAlt?: string;
+  ogType?: string;
+  /** 額外的 <head> JSON-LD 物件 */
+  ld?: unknown;
+  /** 首頁用：<title> 直接用這個字串 */
+  fullTitle?: string;
 }
-const { title, description = site.tagline } = Astro.props;
-const pageTitle = title ? `${title}｜${site.name}` : site.name;
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const latest = articles[0];
+const {
+  title,
+  description = site.tagline,
+  image = thumb(latest.youtubeId),
+  imageAlt = latest.title,
+  ogType = 'website',
+  ld,
+  fullTitle,
+} = Astro.props;
+const pageTitle = fullTitle ?? (title ? `${title}｜${site.name}` : site.name);
+
+let path = Astro.url.pathname;
+if (!path.endsWith('/') && !/\.[a-z0-9]+$/i.test(path)) path += '/';
+const canonical = new URL(path, Astro.site).href;
+
+const nav = [
+  { p: '/videos/', label: '影片' },
+  { p: '/questions/', label: '問題庫' },
+  { p: '/map/', label: '3D 地圖' },
+  { p: '/itineraries/', label: '行程攻略' },
+  { p: '/about/', label: '關於' },
+  { p: '/contact/', label: '聯絡' },
+];
+const here = Astro.url.pathname.replace(/\/?$/, '/');
+const isActive = (p: string) => here === href(p) || here.startsWith(href(p));
 ---
 <!doctype html>
 <html lang="zh-Hant">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#fbf8f2" />
+    <link rel="icon" type="image/png" sizes="32x32" href={href('/favicon-32.png')} />
+    <link rel="apple-touch-icon" sizes="180x180" href={href('/apple-touch-icon.png')} />
+
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:alt" content={imageAlt} />
+    <slot name="head" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet" />
-    <title>{pageTitle}</title>
+    <link rel="preconnect" href="https://i.ytimg.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+    {ld && <script is:inline type="application/ld+json" set:html={jsonLd(ld)} />}
   </head>
   <body>
-    <header class="site">
-      <div class="wrap">
-        <a class="brand" href={`${base}/`}>
-          <span class="mark">問</span>
-          <span>{site.name}</span>
+    <a class="skip" href="#main">跳到主要內容</a>
+    <header class="site-header">
+      <div class="wrap hdr">
+        <a class="brand" href={href('/')} aria-label={`${site.name} 首頁`}>
+          <span class="avatar avatar-sm"><img src={href('/avatar.jpg')} alt="大豆的頻道頭像" width="400" height="400" /></span>
+          <span class="brand-name">大豆的<b>1000</b>個日本問題</span>
         </a>
-        <nav>
-          <a href={`${base}/map/`}>地圖</a>
-          <a href={`${base}/questions/`}>問題庫</a>
-          <a href={`${base}/itineraries/`}>行程攻略</a>
-          <a href={`${base}/about/`}>關於</a>
-          <a href={`${base}/contact/`}>聯絡</a>
+        <nav class="nav" aria-label="主選單">
+          {nav.map((n) => (
+            <a href={href(n.p)} aria-current={isActive(n.p) ? 'page' : undefined}>{n.label}</a>
+          ))}
         </nav>
+        <a class="btn btn-red btn-sm hdr-sub" href={site.links.youtube} rel="noopener">訂閱</a>
       </div>
     </header>
-    <main>
+    <main id="main">
       <div class="wrap">
         <slot />
       </div>
     </main>
-    <footer class="site">
-      <div class="wrap">
-        <p>
-          <a href={site.links.youtube}>YouTube</a> ・
-          <a href={site.links.instagram}>Instagram</a> ・
-          <a href={site.links.threads}>Threads</a>
+    <footer class="site-footer">
+      <div class="wrap foot">
+        <div class="foot-brand">
+          <span class="avatar avatar-md"><img src={href('/avatar.jpg')} alt="大豆的頻道頭像" width="400" height="400" loading="lazy" /></span>
+          <div>
+            <p class="foot-name">{site.name}</p>
+            <p class="foot-tag">{site.tagline}</p>
+          </div>
+        </div>
+        <nav class="foot-nav" aria-label="網站導覽">
+          <a href={href('/')}>首頁</a>
+          {nav.map((n) => <a href={href(n.p)}>{n.label}</a>)}
+        </nav>
+        <p class="foot-social">
+          <a href={site.links.youtube} rel="noopener">YouTube</a>
+          <a href={site.links.instagram} rel="noopener">Instagram</a>
+          <a href={site.links.threads} rel="noopener">Threads</a>
         </p>
-        <p>© {new Date().getFullYear()} {site.name}。圖片出處依各頁面標示。</p>
+        <p class="foot-copy">© {new Date().getFullYear()} {site.name}。圖片出處依各頁面標示。</p>
       </div>
     </footer>
   </body>

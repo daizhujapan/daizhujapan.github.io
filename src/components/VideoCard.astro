@@ -1,0 +1,36 @@
+---
+import { type Article, articleUrl, thumb, thumbSrcset, fmtDate } from '../lib/site';
+
+interface Props {
+  a: Article;
+  /** 標題層級：卡片在 h2 區塊下用 h3 */
+  h?: 'h2' | 'h3';
+  sizes?: string;
+}
+const { a, h = 'h3', sizes = '(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) 46vw, 380px' } = Astro.props;
+const H = h;
+---
+<a class="vcard" href={articleUrl(a)} data-cat={a.category}>
+  <span class="thumb">
+    <img
+      src={thumb(a.youtubeId, 'mqdefault')}
+      srcset={thumbSrcset(a.youtubeId)}
+      sizes={sizes}
+      width="1280"
+      height="720"
+      loading="lazy"
+      decoding="async"
+      alt={a.title}
+    />
+    <span class="cat-tag">{a.category}</span>
+    <span class="dur" aria-label={`片長 ${a.duration}`}>{a.duration}</span>
+  </span>
+  <span class="vcard-body">
+    <H class="vcard-title">{a.title}</H>
+    <span class="vcard-meta">
+      <time datetime={a.date}>{fmtDate(a.date)}</time>
+      {a.q && <span class="qpill">{a.q}</span>}
+      <span class="vcard-area">{a.area}</span>
+    </span>
+  </span>
+</a>

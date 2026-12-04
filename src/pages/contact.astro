@@ -1,14 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
-import site from '../data/site.json';
+import { site, href } from '../lib/site';
 ---
-<Base title="聯絡" description="想問的日本問題，歡迎留言或來信。">
-  <h1>聯絡</h1>
-  <p>想知道的日本問題，歡迎到影片下方留言，或在 Threads、Instagram 私訊我，會優先排進問題庫。</p>
-  <ul>
-    <li><a href={site.links.youtube}>YouTube</a></li>
-    <li><a href={site.links.instagram}>Instagram</a></li>
-    <li><a href={site.links.threads}>Threads</a></li>
-    {site.contactEmail && <li>Email：{site.contactEmail}</li>}
+<Base title="聯絡" description="想問的日本問題，歡迎到影片下方留言，或在 Threads、Instagram 私訊大豆，會優先排進問題庫。">
+  <header class="page-head">
+    <p class="eyebrow">聯絡</p>
+    <h1>聯絡大豆</h1>
+    <p>想知道的日本問題，歡迎到影片下方留言，或在 Threads、Instagram 私訊我，會優先排進<a href={href('/questions/')}>問題庫</a>。</p>
+  </header>
+  <ul class="links">
+    <li><a href={site.links.youtube} rel="noopener"><b>YouTube</b><span>影片下方留言</span></a></li>
+    <li><a href={site.links.instagram} rel="noopener"><b>Instagram</b><span>@{site.handle}</span></a></li>
+    <li><a href={site.links.threads} rel="noopener"><b>Threads</b><span>@{site.handle}</span></a></li>
+    {site.contactEmail && <li><div class="mail"><b>Email</b><span>{site.contactEmail}</span></div></li>}
   </ul>
 </Base>

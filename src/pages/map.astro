@@ -1,13 +1,19 @@
 ---
 import Base from '../layouts/Base.astro';
 import spots from '../data/spots.json';
+import articles from '../data/articles.json';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// 題號 → 文章頁 slug（有文章頁的已上片題目，旗子連到文章頁）
+const articleSlugs = Object.fromEntries(articles.filter((a) => a.q).map((a) => [a.q, a.slug]));
 ---
 <Base title="日本地圖" description="3D 立體日本地圖：1000 個日本問題裡提到的景點，依經緯度放在地圖上，可旋轉縮放、搜尋。">
-  <h1>日本地圖</h1>
-  <p class="lead">1000 個問題裡有地點的題目都插上了旗子。拖曳旋轉、滾輪或雙指縮放、右鍵（或雙指）平移；拉近後會出現景點名稱，點旗子看是哪一題。</p>
+  <header class="page-head">
+    <p class="eyebrow">3D 日本地圖</p>
+    <h1>日本地圖</h1>
+    <p class="lead">1000 個問題裡有地點的題目都插上了旗子。拖曳旋轉、滾輪或雙指縮放、右鍵（或雙指）平移；拉近後會出現景點名稱，點旗子看是哪一題。</p>
+  </header>
   <div class="legend" id="legend" aria-label="依類型顯示或隱藏"></div>
-  <div class="j3d" id="j3d" data-geo={`${base}/japan-prefectures.json`}>
+  <div class="j3d" id="j3d" data-geo={`${base}/japan-prefectures.json`} data-articles={JSON.stringify(articleSlugs)}>
     <div class="j3d-loading" id="j3d-loading">正在把日本組起來…</div>
     <div class="j3d-ctrl">
       <button type="button" data-z="in" aria-label="放大">＋</button>
@@ -28,7 +34,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </Base>
 
 <style is:global>
-  .j3d { position: relative; height: 74vh; min-height: 460px; margin: 1rem 0; border-radius: 14px; overflow: hidden; background: linear-gradient(#cfe7ec, #b9dbe2); touch-action: none; }
+  .j3d { position: relative; height: 74vh; min-height: 460px; margin: 1rem 0; border-radius: 20px; box-shadow: 0 2px 4px rgba(21,32,43,.06), 0 14px 34px rgba(21,32,43,.12); overflow: hidden; background: linear-gradient(#cfe7ec, #b9dbe2); touch-action: none; }
   .j3d canvas { display: block; }
   .j3d-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #4a6a70; font-weight: 700; }
   .j3d-ctrl { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
@@ -51,8 +57,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   .spot-find span { color: #666; font-size: .9rem; }
   .spot-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
   .spot-list button { border: 1px solid #ddd; background: #fff; border-radius: 999px; padding: .3rem .8rem; min-height: 36px; cursor: pointer; font: inherit; }
-  .note { font-size: .85rem; color: #555; }
-  .credit { font-size: .8rem; color: #888; }
+  .note { font-size: .88rem; color: #3a4652; background: #eaf4fb; border-radius: 12px; padding: 12px 16px; margin-top: 1.5rem; }
+  .credit { font-size: .8rem; color: #66717c; }
 </style>
 
 <script>
@@ -295,7 +301,9 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       const m = document.createElement('div'); m.className = 'meta';
       m.textContent = `${s.id}・${s.name}${s.level === 'area' ? '（縣）' : ''}・` + (s.video ? '已上片' : `預計 ${s.date.slice(0, 7).replace('-', '/')}`);
       const a = document.createElement('a');
-      if (s.video) { a.href = s.video; a.textContent = '看影片 →'; }
+      const slug = JSON.parse(wrap.dataset.articles || '{}')[s.id];
+      if (slug) { a.href = `${BASE}/videos/${slug}/`; a.textContent = '看影片與文章 →'; }
+      else if (s.video) { a.href = s.video; a.textContent = '看影片 →'; }
       else { a.href = `${BASE}/questions/#${s.id}`; a.textContent = '在問題庫看這題 →'; }
       card.append(tag, b, m, a); card.hidden = false;
     }

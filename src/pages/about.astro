@@ -1,15 +1,39 @@
 ---
 import Base from '../layouts/Base.astro';
-import site from '../data/site.json';
+import questions from '../data/questions.json';
+import { articles, site, href } from '../lib/site';
+const done = questions.filter((q) => q.status === '已上片').length;
 ---
-<Base title="關於" description="關於大豆與這個頻道。">
-  <h1>關於</h1>
-  <p>我是大豆，原本在做 MLB 數據分析的 YouTube 頻道，現在把日本也慢慢玩懂。</p>
-  <p>{site.name}的做法：從查證過的「日本之最」出發，延伸到可以照著走的行程、交通與票價攻略。每支影片的資料來源都放在說明欄與網站文章。</p>
-  <h2>查證原則</h2>
-  <ul>
-    <li>每個「最」都要有官方或可靠來源。</li>
-    <li>只有媒體報導的紀錄，不會說成「日本第一」。</li>
-    <li>圖片只用授權明確的素材，出處會標示。</li>
-  </ul>
+<Base title="關於" description="關於大豆與「大豆的1000個日本問題」頻道：從查證過的日本之最出發，延伸到可以照著走的行程、交通與票價攻略。">
+  <section class="about-hero">
+    <span class="avatar avatar-lg"><img src={href('/avatar.jpg')} alt="大豆的頻道頭像" width="400" height="400" /></span>
+    <div>
+      <p class="eyebrow">關於</p>
+      <h1>嗨，我是大豆</h1>
+      <p>{site.tagline}</p>
+      <ul class="stat-row">
+        <li><b>{articles.length}</b>支影片</li>
+        <li><b>1000</b>題問題庫</li>
+        <li><b>{done}</b>題已上片</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="prose">
+    <h2>頻道介紹</h2>
+    <p>我是大豆，原本在做 MLB 數據分析的 YouTube 頻道，現在把日本也慢慢玩懂。</p>
+    <p>{site.name}的做法：從查證過的「日本之最」出發，延伸到可以照著走的行程、交通與票價攻略。每支影片的資料來源都放在說明欄與網站文章。</p>
+
+    <h2>查證原則</h2>
+    <ul class="checks">
+      <li>每個「最」都要有官方或可靠來源。</li>
+      <li>只有媒體報導的紀錄，不會說成「日本第一」。</li>
+      <li>圖片只用授權明確的素材，出處會標示。</li>
+    </ul>
+
+    <div class="btns" style="margin-top: 36px">
+      <a class="btn btn-red" href={site.links.youtube} rel="noopener">到 YouTube 訂閱</a>
+      <a class="btn btn-ghost" href={href('/videos/')}>看全部影片</a>
+    </div>
+  </div>
 </Base>

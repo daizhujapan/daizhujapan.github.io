@@ -1,0 +1,43 @@
+---
+import Base from '../../layouts/Base.astro';
+import VideoCard from '../../components/VideoCard.astro';
+import { articles, categoryCounts } from '../../lib/site';
+const cats = categoryCounts();
+---
+<Base title="全部影片" description={`大豆的1000個日本問題全部 ${articles.length} 支影片：機票與機場、錢與規定、行程規劃、樂園與體驗、景點與歷史、台灣與日本，每支都有文字版與資料來源。`}>
+  <header class="page-head">
+    <p class="eyebrow">影片</p>
+    <h1>全部影片</h1>
+    <p>每支影片回答一個日本問題，點進去有文字版、章節和資料來源。</p>
+  </header>
+
+  <div class="chips" role="group" aria-label="依分類篩選">
+    <button type="button" class="chip" data-cat="" aria-pressed="true">全部 <span>{articles.length}</span></button>
+    {cats.map((c) => (
+      <button type="button" class="chip" data-cat={c.name} aria-pressed="false">{c.name} <span>{c.items.length}</span></button>
+    ))}
+  </div>
+
+  <div class="grid" id="vgrid" aria-live="polite">
+    {articles.map((a) => <VideoCard a={a} h="h2" />)}
+  </div>
+
+  <script>
+    const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip')];
+    const cards = [...document.querySelectorAll<HTMLElement>('#vgrid .vcard')];
+    const cats = new Set(chips.map((c) => c.dataset.cat));
+    const apply = (cat: string) => {
+      if (!cats.has(cat)) cat = '';
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.cat === cat)));
+      cards.forEach((el) => { el.hidden = !!cat && el.dataset.cat !== cat; });
+    };
+    const fromHash = () => apply(decodeURIComponent(location.hash.slice(1)));
+    chips.forEach((c) => c.addEventListener('click', () => {
+      const cat = c.dataset.cat || '';
+      history.replaceState(null, '', cat ? `#${encodeURIComponent(cat)}` : location.pathname);
+      apply(cat);
+    }));
+    window.addEventListener('hashchange', fromHash);
+    fromHash();
+  </script>
+</Base>

@@ -1,0 +1,222 @@
+---
+import Base from '../../layouts/Base.astro';
+import VideoCard from '../../components/VideoCard.astro';
+import {
+  type Article, articles, site, href, thumb, watchUrl, articleUrl, fmtDate, isoDuration, toSeconds,
+} from '../../lib/site';
+
+export function getStaticPaths() {
+  return articles.map((a) => ({ params: { slug: a.slug }, props: { a } }));
+}
+const { a } = Astro.props as { a: Article };
+
+const abs = (p: string) => new URL(p, Astro.site).href;
+const pageUrl = abs(articleUrl(a));
+const img = thumb(a.youtubeId);
+const embed = `https://www.youtube.com/embed/${a.youtubeId}`;
+const total = toSeconds(a.duration);
+const sectionId = (i: number) => `s${i + 1}`;
+
+const related = [
+  ...articles.filter((x) => x.slug !== a.slug && x.category === a.category),
+  ...articles.filter((x) => x.slug !== a.slug && x.category !== a.category),
+].slice(0, 3);
+
+const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+
+const org = { '@type': 'Organization', name: site.name, url: abs(href('/')), logo: { '@type': 'ImageObject', url: abs(href('/avatar.jpg')) } };
+const ld = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'VideoObject',
+      '@id': `${pageUrl}#video`,
+      name: a.title,
+      description: a.summary,
+      thumbnailUrl: [img, thumb(a.youtubeId, 'mqdefault')],
+      uploadDate: a.date,
+      duration: isoDuration(a.duration),
+      embedUrl: embed,
+      contentUrl: watchUrl(a.youtubeId),
+      inLanguage: 'zh-Hant',
+      publisher: org,
+      hasPart: a.chapters.map((c, i) => ({
+        '@type': 'Clip',
+        name: c.title,
+        startOffset: c.s,
+        endOffset: a.chapters[i + 1]?.s ?? total,
+        url: `${watchUrl(a.youtubeId)}&t=${c.s}`,
+      })),
+    },
+    {
+      '@type': 'Article',
+      '@id': `${pageUrl}#article`,
+      headline: a.title,
+      description: a.summary,
+      image: [img],
+      datePublished: a.date,
+      inLanguage: 'zh-Hant',
+      mainEntityOfPage: pageUrl,
+      author: { '@type': 'Person', name: '大豆', url: abs(href('/about/')) },
+      publisher: org,
+      articleSection: a.category,
+      video: { '@id': `${pageUrl}#video` },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: '首頁', item: abs(href('/')) },
+        { '@type': 'ListItem', position: 2, name: '影片', item: abs(href('/videos/')) },
+        { '@type': 'ListItem', position: 3, name: a.title, item: pageUrl },
+      ],
+    },
+  ],
+};
+---
+<Base title={a.title} description={a.summary} image={img} imageAlt={a.title} ogType="video.other" ld={ld}>
+  <Fragment slot="head">
+    <meta property="og:video" content={embed} />
+    <meta property="og:video:secure_url" content={embed} />
+    <meta property="og:video:type" content="text/html" />
+    <meta property="og:video:width" content="1280" />
+    <meta property="og:video:height" content="720" />
+    <meta property="video:release_date" content={a.date} />
+    <meta property="video:duration" content={String(total)} />
+  </Fragment>
+
+  <article>
+    <nav class="crumbs" aria-label="麵包屑">
+      <a href={href('/')}>首頁</a><span class="sep" aria-hidden="true">›</span>
+      <a href={href('/videos/')}>影片</a><span class="sep" aria-hidden="true">›</span>
+      <a href={`${href('/videos/')}#${a.category}`}>{a.category}</a>
+    </nav>
+
+    <header class="post-head">
+      <div class="badges">
+        <a class="badge badge-cat" href={`${href('/videos/')}#${a.category}`}>{a.category}</a>
+        {a.q && <a class="badge badge-q" href={`${href('/questions/')}#${a.q}`} title="在問題庫看這題">{a.q}</a>}
+        <span class="badge badge-area">{a.area}</span>
+      </div>
+      <h1 class="post-title">{a.title}</h1>
+      <p class="post-meta">
+        <span><time datetime={a.date}>{fmtDate(a.date)}</time> 上片</span>
+        <span>片長 <b>{a.duration}</b></span>
+        <span>內容查證 <b>{a.checked}</b></span>
+      </p>
+    </header>
+
+    <div class="watch">
+      <div class="player" id="player" data-id={a.youtubeId}>
+        <button type="button" class="lite" aria-label={`播放影片：${a.title}`}>
+          <img src={img} width="1280" height="720" alt={a.title} fetchpriority="high" decoding="async" />
+          <span class="play" aria-hidden="true"></span>
+          <span class="lite-note">點一下播放（YouTube）</span>
+        </button>
+      </div>
+      <aside class="panel chapters-panel" aria-label="影片章節">
+        <div class="panel-inner">
+          <p class="panel-title">影片章節 <small>點章節直接跳到那一段</small></p>
+          <ol class="chapters">
+            {a.chapters.map((c) => (
+              <li><button type="button" data-s={c.s}><span class="t">{c.t}</span><span>{c.title}</span></button></li>
+            ))}
+          </ol>
+        </div>
+      </aside>
+    </div>
+
+    <div class="post-grid">
+      <div class="post-body">
+        <p class="summary"><span class="summary-label">重點摘要</span>{a.summary}</p>
+
+        {a.sections.map((s, i) => (
+          <section aria-labelledby={sectionId(i)}>
+            <h2 id={sectionId(i)}>{s.h}</h2>
+            {s.p.map((p) => <p>{p}</p>)}
+          </section>
+        ))}
+
+        {a.sources.length > 0 && (
+          <section class="sources" aria-labelledby="src">
+            <h2 id="src">資料來源</h2>
+            <ol>
+              {a.sources.map((s) => (
+                <li><a href={s.url} rel="noopener nofollow">{s.label}</a><small>{host(s.url)}</small></li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <div class="notice">
+          <p>內容依 {a.checked} 查證，價格與規定請以官方最新公告為準。</p>
+          <p>旁白使用大豆本人聲音的 AI 語音製作。</p>
+        </div>
+
+        <div class="btns post-cta">
+          <a class="btn btn-red" href={watchUrl(a.youtubeId)} rel="noopener">到 YouTube 看這支影片</a>
+          <a class="btn btn-ghost" href={site.links.youtube} rel="noopener">訂閱頻道</a>
+        </div>
+      </div>
+
+      <aside class="toc" aria-label="本文目錄">
+        <div class="panel">
+          <p class="panel-title">本文目錄</p>
+          <ol>
+            {a.sections.map((s, i) => <li><a href={`#${sectionId(i)}`}>{s.h}</a></li>)}
+          </ol>
+        </div>
+        <div class="toc-yt">
+          <a class="btn btn-red btn-sm" href={watchUrl(a.youtubeId)} rel="noopener">到 YouTube 看</a>
+          <a class="btn btn-ghost btn-sm" href={site.links.youtube} rel="noopener">訂閱{site.name}</a>
+        </div>
+      </aside>
+    </div>
+  </article>
+
+  <section class="sec" aria-labelledby="sec-rel">
+    <div class="sec-head">
+      <h2 id="sec-rel">相關影片</h2>
+      <a class="more" href={href('/videos/')}>全部影片 →</a>
+    </div>
+    <div class="grid">
+      {related.map((r) => <VideoCard a={r} />)}
+    </div>
+  </section>
+
+  <script>
+    const player = document.getElementById('player')!;
+    const chapterBtns = [...document.querySelectorAll<HTMLButtonElement>('.chapters button')];
+    function play(start = 0) {
+      const id = player.dataset.id;
+      const src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0${start ? `&start=${start}` : ''}`;
+      let f = player.querySelector('iframe');
+      if (!f) {
+        f = document.createElement('iframe');
+        f.title = (player.querySelector('.lite') as HTMLElement)?.getAttribute('aria-label')?.replace('播放影片：', '') || 'YouTube 影片';
+        f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        f.allowFullscreen = true;
+        f.referrerPolicy = 'strict-origin-when-cross-origin';
+        player.replaceChildren(f);
+      }
+      f.src = src;
+    }
+    player.querySelector('.lite')?.addEventListener('click', () => play(0));
+    chapterBtns.forEach((b) => b.addEventListener('click', () => {
+      chapterBtns.forEach((x) => x.classList.toggle('on', x === b));
+      play(Number(b.dataset.s) || 0);
+      const r = player.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > innerHeight) player.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
+
+    // 目錄：目前閱讀到的段落
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+    if (links.length && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => {
+        for (const e of es) if (e.isIntersecting) {
+          links.forEach((l) => l.classList.toggle('on', l.hash === `#${e.target.id}`));
+        }
+      }, { rootMargin: '-20% 0px -70% 0px' });
+      document.querySelectorAll('.post-body h2[id]').forEach((h) => io.observe(h));
+    }
+  </script>
+</Base>
