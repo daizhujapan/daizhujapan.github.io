@@ -1,8 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
 import VideoCard from '../../components/VideoCard.astro';
+import Text from '../../components/Text.astro';
+import Phr from '../../components/Phr.astro';
 import {
-  type Article, articles, site, href, thumb, watchUrl, articleUrl, fmtDate, isoDuration, toSeconds,
+  type Article, articles, site, href, thumb, watchUrl, articleUrl, fmtDate, isoDuration, toSeconds, sectionId, lineOf, byLine,
 } from '../../lib/site';
 
 export function getStaticPaths() {
@@ -15,12 +17,11 @@ const pageUrl = abs(articleUrl(a));
 const img = thumb(a.youtubeId);
 const embed = `https://www.youtube.com/embed/${a.youtubeId}`;
 const total = toSeconds(a.duration);
-const sectionId = (i: number) => `s${i + 1}`;
 
-const related = [
-  ...articles.filter((x) => x.slug !== a.slug && x.category === a.category),
-  ...articles.filter((x) => x.slug !== a.slug && x.category !== a.category),
-].slice(0, 3);
+const line = byLine().find((l) => l.name === a.category)!;
+const related = [...line.items.filter((x) => x.slug !== a.slug), ...articles.filter((x) => x.slug !== a.slug && x.category !== a.category)].slice(0, 3);
+const total_chars = a.sections.reduce((n, s) => n + s.h.length + s.p.join('').length, a.summary.length);
+const readMin = Math.max(2, Math.round(total_chars / 450));
 
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
@@ -60,6 +61,7 @@ const ld = {
       author: { '@type': 'Person', name: '大豆', url: abs(href('/about/')) },
       publisher: org,
       articleSection: a.category,
+      wordCount: total_chars,
       video: { '@id': `${pageUrl}#video` },
     },
     {
@@ -84,129 +86,94 @@ const ld = {
     <meta property="video:duration" content={String(total)} />
   </Fragment>
 
-  <article>
-    <nav class="crumbs" aria-label="麵包屑">
-      <a href={href('/')}>首頁</a><span class="sep" aria-hidden="true">›</span>
-      <a href={href('/videos/')}>影片</a><span class="sep" aria-hidden="true">›</span>
-      <a href={`${href('/videos/')}#${a.category}`}>{a.category}</a>
-    </nav>
-
+  <article class="post" style={`--c:${line.c}`}>
     <header class="post-head">
-      <div class="badges">
-        <a class="badge badge-cat" href={`${href('/videos/')}#${a.category}`}>{a.category}</a>
-        {a.q && <a class="badge badge-q" href={`${href('/questions/')}#${a.q}`} title="在問題庫看這題">{a.q}</a>}
-        <span class="badge badge-area">{a.area}</span>
-      </div>
-      <h1 class="post-title">{a.title}</h1>
-      <p class="post-meta">
-        <span><time datetime={a.date}>{fmtDate(a.date)}</time> 上片</span>
-        <span>片長 <b>{a.duration}</b></span>
-        <span>內容查證 <b>{a.checked}</b></span>
-      </p>
+      <a class="post-line" href={`${href('/videos/')}#${a.category}`}><span class="code">{a.code}</span>{a.category}</a>
+      <h1><Phr t={a.title} /></h1>
+      <p class="post-meta"><span><time datetime={a.date}>{fmtDate(a.date)}</time> 上片</span><span>{a.checked}查證</span><span>{a.area}</span></p>
     </header>
+
+    <div class="first" id="first">
+    <div class="answer">
+      <h2>先看答案</h2>
+      <p>{a.summary}</p>
+      <p class="pick"><a class="btn btn-ink" id="go-play" href="#player">看影片（{a.duration}）</a><a class="btn btn-line" href="#text">看文字（約 {readMin} 分鐘）</a></p>
+    </div>
 
     <div class="watch">
       <div class="player" id="player" data-id={a.youtubeId}>
         <button type="button" class="lite" aria-label={`播放影片：${a.title}`}>
-          <img src={img} width="1280" height="720" alt={a.title} fetchpriority="high" decoding="async" />
+          <img src={img} width="1280" height="720" alt="" fetchpriority="high" decoding="async" />
           <span class="play" aria-hidden="true"></span>
-          <span class="lite-note">點一下播放（YouTube）</span>
         </button>
       </div>
-      <aside class="panel chapters-panel" aria-label="影片章節">
-        <div class="panel-inner">
-          <p class="panel-title">影片章節 <small>點章節直接跳到那一段</small></p>
-          <ol class="chapters">
-            {a.chapters.map((c) => (
-              <li><button type="button" data-s={c.s}><span class="t">{c.t}</span><span>{c.title}</span></button></li>
-            ))}
-          </ol>
-        </div>
-      </aside>
     </div>
 
-    <div class="post-grid">
-      <div class="post-body">
-        <p class="summary"><span class="summary-label">重點摘要</span>{a.summary}</p>
+    </div>
 
-        {a.sections.map((s, i) => (
+    <div class="read" id="text">
+      <nav class="toc" aria-label="這篇回答的問題">
+        <p class="toc-t"><button type="button" id="toc-b" aria-expanded="false" aria-controls="toc-l">這篇回答 {a.sections.length} 個問題</button></p>
+        <ol id="toc-l">{a.sections.map((s, i) => <li><a href={`#${sectionId(i)}`}><i class="stop" aria-hidden="true"></i>{s.h}</a></li>)}</ol>
+      </nav>
+      <div class="body">
+        <p class="kind">{a.kind === 'full' ? '以下依影片口白整理成文章。' : '以下是影片的重點整理，更多細節在影片裡。'}</p>
+        {a.sections.map((s: any, i) => (
           <section aria-labelledby={sectionId(i)}>
-            <h2 id={sectionId(i)}>{s.h}</h2>
-            {s.p.map((p) => <p>{p}</p>)}
+            <h2 id={sectionId(i)}><Phr t={s.h} /></h2>
+            <Text p={s.p} />
+            {s.t && <button type="button" class="jump" data-s={s.s}>從影片 {s.t} 開始看這一段</button>}
           </section>
         ))}
 
         {a.sources.length > 0 && (
-          <section class="sources" aria-labelledby="src">
-            <h2 id="src">資料來源</h2>
-            <ol>
-              {a.sources.map((s) => (
-                <li><a href={s.url} rel="noopener nofollow">{s.label}</a><small>{host(s.url)}</small></li>
-              ))}
-            </ol>
-          </section>
+          <details class="sources">
+            <summary>資料來源，共 {a.sources.length} 個</summary>
+            <ol>{a.sources.map((s) => <li><a href={s.url} rel="noopener nofollow">{s.label}</a> <small>{host(s.url)}</small></li>)}</ol>
+          </details>
         )}
-
         <div class="notice">
-          <p>內容依 {a.checked} 查證，價格與規定請以官方最新公告為準。</p>
-          <p>旁白使用大豆本人聲音的 AI 語音製作。</p>
-        </div>
-
-        <div class="btns post-cta">
-          <a class="btn btn-red" href={watchUrl(a.youtubeId)} rel="noopener">到 YouTube 看這支影片</a>
-          <a class="btn btn-ghost" href={site.links.youtube} rel="noopener">訂閱頻道</a>
+          <p>內容在 {a.checked}查證，價格與規定請以官方最新公告為準。旁白使用大豆本人聲音的 AI 語音製作。</p>
         </div>
       </div>
-
-      <aside class="toc" aria-label="本文目錄">
-        <div class="panel">
-          <p class="panel-title">本文目錄</p>
-          <ol>
-            {a.sections.map((s, i) => <li><a href={`#${sectionId(i)}`}>{s.h}</a></li>)}
-          </ol>
-        </div>
-        <div class="toc-yt">
-          <a class="btn btn-red btn-sm" href={watchUrl(a.youtubeId)} rel="noopener">到 YouTube 看</a>
-          <a class="btn btn-ghost btn-sm" href={site.links.youtube} rel="noopener">訂閱{site.name}</a>
-        </div>
-      </aside>
     </div>
   </article>
 
   <section class="sec" aria-labelledby="sec-rel">
-    <div class="sec-head">
-      <h2 id="sec-rel">相關影片</h2>
-      <a class="more" href={href('/videos/')}>全部影片 →</a>
-    </div>
-    <div class="grid">
-      {related.map((r) => <VideoCard a={r} />)}
-    </div>
+    <div class="sec-head"><h2 id="sec-rel">接著看</h2><a class="more" href={href('/videos/')}>看全部影片</a></div>
+    <div class="grid">{related.map((r) => <VideoCard a={r} />)}</div>
   </section>
 
   <script>
     const player = document.getElementById('player')!;
-    const chapterBtns = [...document.querySelectorAll<HTMLButtonElement>('.chapters button')];
+    const chapterBtns = [...document.querySelectorAll<HTMLButtonElement>('.jump')];
     function play(start = 0) {
       const id = player.dataset.id;
       const src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0${start ? `&start=${start}` : ''}`;
       let f = player.querySelector('iframe');
       if (!f) {
         f = document.createElement('iframe');
-        f.title = (player.querySelector('.lite') as HTMLElement)?.getAttribute('aria-label')?.replace('播放影片：', '') || 'YouTube 影片';
+        f.title = player.querySelector('.lite')?.getAttribute('aria-label')?.replace('播放影片：', '') || 'YouTube 影片';
         f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
         f.allowFullscreen = true;
         f.referrerPolicy = 'strict-origin-when-cross-origin';
         player.replaceChildren(f);
       }
       f.src = src;
+      document.getElementById('first')!.classList.add('playing'); // 播放時影片放大成一整欄
     }
     player.querySelector('.lite')?.addEventListener('click', () => play(0));
+    document.getElementById('go-play')!.addEventListener('click', () => play(0));
     chapterBtns.forEach((b) => b.addEventListener('click', () => {
-      chapterBtns.forEach((x) => x.classList.toggle('on', x === b));
       play(Number(b.dataset.s) || 0);
       const r = player.getBoundingClientRect();
       if (r.top < 0 || r.bottom > innerHeight) player.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }));
+
+    // 手機：目錄收合
+    const tb = document.getElementById('toc-b')!;
+    const toc = tb.closest('.toc')!;
+    tb.addEventListener('click', () => tb.setAttribute('aria-expanded', String(toc.classList.toggle('open'))));
 
     // 目錄：目前閱讀到的段落
     const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
@@ -216,7 +183,7 @@ const ld = {
           links.forEach((l) => l.classList.toggle('on', l.hash === `#${e.target.id}`));
         }
       }, { rootMargin: '-20% 0px -70% 0px' });
-      document.querySelectorAll('.post-body h2[id]').forEach((h) => io.observe(h));
+      document.querySelectorAll('.body h2[id]').forEach((h) => io.observe(h));
     }
   </script>
 </Base>

@@ -1,39 +1,20 @@
 ---
 import Base from '../layouts/Base.astro';
-import questions from '../data/questions.json';
-import { articles, site, href } from '../lib/site';
-const done = questions.filter((q) => q.status === '已上片').length;
+import { articles, site, href, questionCount } from '../lib/site';
 ---
-<Base title="關於" description="關於大豆與「大豆的1000個日本問題」頻道：從查證過的日本之最出發，延伸到可以照著走的行程、交通與票價攻略。">
-  <section class="about-hero">
-    <span class="avatar avatar-lg"><img src={href('/avatar.jpg')} alt="大豆的頻道頭像" width="400" height="400" /></span>
-    <div>
-      <p class="eyebrow">關於</p>
-      <h1>嗨，我是大豆</h1>
-      <p>{site.tagline}</p>
-      <ul class="stat-row">
-        <li><b>{articles.length}</b>支影片</li>
-        <li><b>1000</b>題問題庫</li>
-        <li><b>{done}</b>題已上片</li>
-      </ul>
-    </div>
-  </section>
-
+<Base title="關於大豆" description="關於大豆與「大豆的1000個日本問題」：每支影片都有文字版和資料來源，回答台灣人去日本會遇到的問題。">
+  <header class="page-head about-head">
+    <img src={href('/avatar.jpg')} alt="大豆的頻道頭像" width="400" height="400" />
+    <div><h1>嗨，我是大豆</h1><p>我用影片回答台灣人去日本會遇到的問題，再把每一支影片寫成文字放在這裡。</p></div>
+  </header>
   <div class="prose">
-    <h2>頻道介紹</h2>
-    <p>我是大豆，原本在做 MLB 數據分析的 YouTube 頻道，現在把日本也慢慢玩懂。</p>
-    <p>{site.name}的做法：從查證過的「日本之最」出發，延伸到可以照著走的行程、交通與票價攻略。每支影片的資料來源都放在說明欄與網站文章。</p>
-
-    <h2>查證原則</h2>
-    <ul class="checks">
-      <li>每個「最」都要有官方或可靠來源。</li>
-      <li>只有媒體報導的紀錄，不會說成「日本第一」。</li>
-      <li>圖片只用授權明確的素材，出處會標示。</li>
-    </ul>
-
-    <div class="btns" style="margin-top: 36px">
-      <a class="btn btn-red" href={site.links.youtube} rel="noopener">到 YouTube 訂閱</a>
-      <a class="btn btn-ghost" href={href('/videos/')}>看全部影片</a>
-    </div>
+    <h2>這個網站怎麼用</h2>
+    <p>想知道一件事，就去<a href={href('/questions/')}>找答案</a>搜尋，現在有 {questionCount} 個問題。想慢慢看，{articles.length} 支<a href={href('/videos/')}>影片</a>都有文字版，看影片或看字都可以。準備出發的人，可以從<a href={href('/itineraries/')}>行程</a>開始。</p>
+    <h2>資料怎麼查</h2>
+    <p>票價、規定和時間優先用官方網站，每一篇文章最下面都列出資料來源和查證月份。只有媒體報導的事，會寫清楚是誰說的。查不到的，就說查不到。</p>
+    <p>圖片只用授權明確的素材，出處標在影片說明欄和各頁面。</p>
+    <h2>代訂服務</h2>
+    <p>大豆有提供付費代訂日本包車的服務，由合法旅行社承辦。文章裡提到包車的地方都會寫明這件事，也建議你多比較幾家。</p>
+    <p class="pick"><a class="btn btn-ink" href={site.links.youtube} rel="noopener">到 YouTube 訂閱</a><a class="btn btn-line" href={href('/contact/')}>聯絡大豆</a></p>
   </div>
 </Base>

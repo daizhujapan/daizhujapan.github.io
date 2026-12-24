@@ -1,0 +1,17 @@
+---
+// 一條路線＝一個分類；每一站＝一支影片（最新的在最左邊）
+import { articleUrl, href } from '../lib/site';
+const { line } = Astro.props;
+---
+<section class="line" style={`--c:${line.c}`} aria-labelledby={`line-${line.k}`}>
+  <a class="line-h" href={`${href('/videos/')}#${line.name}`}>
+    <span class="line-k" aria-hidden="true">{line.k}</span>
+    <span><h3 id={`line-${line.k}`}>{line.name}</h3><small>{line.d}</small></span>
+    <span class="line-n">{line.items.length} 篇</span>
+  </a>
+  <ol class="stops" aria-label={`${line.name}的影片`}>
+    {line.items.map((a: any) => (
+      <li><a href={articleUrl(a)} title={a.title}><i class="stop" aria-hidden="true"></i><span class="code">{a.code}</span><b>{a.short}</b></a></li>
+    ))}
+  </ol>
+</section>

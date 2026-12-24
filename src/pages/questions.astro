@@ -1,103 +1,90 @@
 ---
 import Base from '../layouts/Base.astro';
+import Text from '../components/Text.astro';
 import questions from '../data/questions.json';
-import spots from '../data/spots.json';
-import { href, articleByQ, articleUrl, thumb } from '../lib/site';
-const onMap = new Set(spots.map((s: any) => s.id));
-
-const count = (key: 'type' | 'area') => {
-  const m = new Map<string, number>();
-  for (const q of questions) m.set(q[key], (m.get(q[key]) ?? 0) + 1);
-  return [...m.entries()].sort((a, b) => b[1] - a[1]);
-};
-const types = count('type');
-const areas = count('area');
-const done = questions.filter((q) => q.status === '已上片').length;
-const ym = (d: string) => d.slice(0, 7).replace('-', '/');
+import { href, articleUrl, watchUrl, sectionId, byLine, questionCount } from '../lib/site';
+const lines = byLine();
+const waiting = questions.filter((q) => q.status !== '已上片');
 ---
-<Base title="問題庫" description="大豆的1000個日本問題：1000 題日本旅遊問題的完整清單，每支影片回答一題，可依類型、地區搜尋。">
+<Base title="找答案" description={`${questionCount} 個日本旅遊問題，直接給答案：機票、入境卡、免稅、住宿稅、自駕、行程、美食。可以搜尋，也可以跳到影片的那一段。`}>
   <header class="page-head">
-    <p class="eyebrow">問題庫</p>
-    <h1>1000 個日本問題</h1>
-    <p>從 LINE 日本旅遊社群裡大家最常問的問題排起，每天一支影片回答一題。目前已上片 <strong>{done}</strong> 題，其餘照預計時間陸續上線。</p>
+    <h1>找答案</h1>
+    <p>{questionCount} 個已經回答的問題。點開先看重點，想看更多再進文章或影片。</p>
   </header>
 
-  <div class="qfilter" role="search">
-    <label>
-      <span>搜尋</span>
-      <input id="q-search" class="field" type="search" placeholder="例如：京都、溫泉、JR Pass" />
-    </label>
-    <label>
-      <span>類型</span>
-      <select id="q-type" class="field">
-        <option value="">全部類型</option>
-        {types.map(([t, n]) => <option value={t}>{t}（{n}）</option>)}
-      </select>
-    </label>
-    <label>
-      <span>地區</span>
-      <select id="q-area" class="field">
-        <option value="">全部地區</option>
-        {areas.map(([a, n]) => <option value={a}>{a}（{n}）</option>)}
-      </select>
-    </label>
-    <label class="check">
-      <input id="q-done" type="checkbox" />
-      <span>只看已上片</span>
-    </label>
+  <div class="qbar">
+    <label class="sr" for="q-search">搜尋問題</label>
+    <input id="q-search" class="field" type="search" placeholder="例如：退稅、入境卡、上野、小孩" autocomplete="off" />
+    <div class="chips" role="group" aria-label="依分類篩選">
+      <button type="button" class="chip" data-cat="" aria-pressed="true">全部</button>
+      {lines.map((l) => <button type="button" class="chip" data-cat={l.name} aria-pressed="false" style={`--c:${l.c}`}><i>{l.k}</i>{l.name}</button>)}
+    </div>
   </div>
-  <p class="qcount" aria-live="polite">顯示 <strong id="q-shown">{questions.length}</strong> / {questions.length} 題</p>
+  <p class="qcount" id="q-count" aria-live="polite"></p>
 
-  <ol class="qlist">
-    {questions.map((q) => {
-      const isDone = q.status === '已上片';
-      const art = articleByQ[q.id];
-      return (
-        <li id={q.id} class={isDone ? 'qrow done' : 'qrow'} data-type={q.type} data-area={q.area} data-done={isDone ? '1' : ''} data-text={`${q.id} ${q.title} ${q.type} ${q.area}`.toLowerCase()}>
-          <span class="qno">{q.id}</span>
-          <div class="qmain">
-            {isDone && art && (
-              <a class="qthumb" href={articleUrl(art)} tabindex="-1" aria-hidden="true">
-                <img src={thumb(art.youtubeId, 'mqdefault')} width="320" height="180" loading="lazy" decoding="async" alt={art.title} />
-              </a>
-            )}
-            <div class="qtext">
-              {isDone && art ? <a class="qtitle" href={articleUrl(art)}>{q.title}</a> : <span class="qtitle">{q.title}</span>}
-              <span class="qmeta">{q.type}・{q.area}・{isDone ? `${ym(q.date)} 上片` : `預計 ${ym(q.date)}`}{onMap.has(q.id) && <> ・<a href={`${href('/map/')}#${q.id}`}>地圖</a></>}</span>
-            </div>
-          </div>
-          <div class="qside">
-            {isDone ? (
-              <>
-                {art && <a class="qbtn qbtn-read" href={articleUrl(art)}>看文章</a>}
-                {q.video && <a class="qbtn qbtn-yt" href={q.video} rel="noopener">YouTube</a>}
-              </>
-            ) : (
-              <span class={`qstat ${q.status === '製作中' ? 'wip' : ''}`}>{q.status}</span>
-            )}
-          </div>
-        </li>
-      );
-    })}
-  </ol>
-  <p id="q-empty" class="qempty" hidden>沒有符合的題目。想問的問題不在清單裡？歡迎到<a href={href('/contact/')}>聯絡頁</a>告訴我。</p>
+  <div id="q-ans">
+    {lines.map((l) => l.items.map((a) => (
+      <section class="qa" data-cat={l.name} style={`--c:${l.c}`} aria-labelledby={`qa-${a.code}`}>
+        <h2 id={`qa-${a.code}`}><a href={articleUrl(a)}><span class="code">{a.code}</span>{a.short}<small>{a.sections.length} 題</small></a></h2>
+        <div>
+          {a.sections.map((s: any, i) => (
+            <details data-text={`${s.h} ${a.short}`.toLowerCase()}>
+              <summary>{s.h}</summary>
+              <div class="qa-a"><Text p={s.p} short /></div>
+              <p class="qa-more"><a href={`${articleUrl(a)}#${sectionId(i)}`}>看完整回答</a>{s.t && <a href={watchUrl(a.youtubeId, s.s)} rel="noopener">從影片 {s.t} 開始看</a>}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    )))}
+  </div>
+  <p id="q-empty" class="qempty" hidden>還沒有這題的答案。換個關鍵字，或到<a href={href('/contact/')}>聯絡頁</a>把問題告訴大豆。</p>
+
+  <section class="sec" aria-labelledby="sec-wait">
+    <div class="sec-head"><h2 id="sec-wait">還沒回答的題目</h2><p>排隊中的 <span id="w-n">{waiting.length}</span> 題。順序會跟著時事和留言調整，想先看哪一題可以留言告訴大豆。</p></div>
+    <details class="wait" id="wait">
+      <summary>展開排隊中的題目</summary>
+      <ul>{waiting.map((q) => <li id={q.id} data-text={`${q.id} ${q.title} ${q.area}`.toLowerCase()}>{q.title}<small>{q.area}</small></li>)}</ul>
+    </details>
+  </section>
 
   <script>
-    const $ = (id: string) => document.getElementById(id) as HTMLInputElement;
-    const items = [...document.querySelectorAll<HTMLLIElement>('.qlist li')];
+    const inp = document.getElementById('q-search') as HTMLInputElement;
+    const chips = [...document.querySelectorAll<HTMLButtonElement>('.qbar .chip')];
+    const secs = [...document.querySelectorAll<HTMLElement>('.qa')].map((el) => ({ el, cat: el.dataset.cat!, items: [...el.querySelectorAll('details')].map((d) => ({ d, t: (d.dataset.text + ' ' + d.querySelector('.qa-a')!.textContent).toLowerCase() })) }));
+    const wait = document.getElementById('wait') as HTMLDetailsElement;
+    const wl = [...wait.querySelectorAll<HTMLElement>('li')];
+    const norm = (s: string) => s.trim().toLowerCase().replace(/臺/g, '台');
+    let cat = '';
     const run = () => {
-      const s = $('q-search').value.trim().toLowerCase();
-      const t = $('q-type').value, a = $('q-area').value, d = $('q-done').checked;
-      let n = 0;
-      for (const li of items) {
-        const ok = (!s || li.dataset.text!.includes(s)) && (!t || li.dataset.type === t) && (!a || li.dataset.area === a) && (!d || li.dataset.done === '1');
-        li.hidden = !ok; if (ok) n++;
+      const words = norm(inp.value).split(/\s+/).filter(Boolean);
+      document.getElementById('q-ans')!.classList.toggle('all', words.length > 0); // 搜尋時全部展開
+      let n = 0; const hit: HTMLDetailsElement[] = [];
+      for (const s of secs) {
+        let k = 0;
+        for (const { d, t } of s.items) {
+          const ok = (!cat || s.cat === cat) && words.every((w) => t.includes(w));
+          d.hidden = !ok; d.open = false; if (ok) { k++; hit.push(d); }
+        }
+        s.el.hidden = !k; n += k;
       }
-      $('q-shown').textContent = String(n);
-      $('q-empty').hidden = n > 0;
+      if (words.length && hit.length <= 3) hit.forEach((d) => (d.open = true));
+      document.getElementById('q-count')!.textContent = words.length || cat ? `找到 ${n} 題` : '';
+      document.getElementById('q-empty')!.hidden = n > 0;
+      let m = 0; for (const li of wl) { const ok = words.every((w) => li.dataset.text!.includes(w)); li.hidden = !ok; if (ok) m++; }
+      document.getElementById('w-n')!.textContent = String(m);
+      if (words.length && !n && m) wait.open = true;
     };
-    ['q-search', 'q-type', 'q-area', 'q-done'].forEach((id) => $(id).addEventListener('input', run));
-    const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (target) { target.classList.add('hl'); target.scrollIntoView({ block: 'center' }); }
+    // 手機：先列主題，點一下展開那一組題目
+    const mq = matchMedia('(max-width: 640px)');
+    for (const { el } of secs) el.querySelector('h2 a')!.addEventListener('click', (e) => { if (!mq.matches || document.querySelector('#q-ans.all')) return; e.preventDefault(); el.classList.toggle('open'); });
+    inp.addEventListener('input', run);
+    chips.forEach((c) => c.addEventListener('click', () => { cat = c.dataset.cat || ''; chips.forEach((x) => x.setAttribute('aria-pressed', String(x === c))); run(); }));
+    const q0 = new URLSearchParams(location.search).get('q');
+    if (q0) { inp.value = q0; run(); }
+    // 從地圖點過來的題號，例如 #Q054
+    const id = decodeURIComponent(location.hash.slice(1));
+    const t = id && document.getElementById(id);
+    if (t && t.tagName === 'LI') { wait.open = true; t.classList.add('hl'); t.scrollIntoView({ block: 'center' }); }
   </script>
 </Base>

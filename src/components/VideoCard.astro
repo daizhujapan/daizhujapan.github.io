@@ -1,36 +1,18 @@
 ---
-import { type Article, articleUrl, thumb, thumbSrcset, fmtDate } from '../lib/site';
-
-interface Props {
-  a: Article;
-  /** 標題層級：卡片在 h2 區塊下用 h3 */
-  h?: 'h2' | 'h3';
-  sizes?: string;
-}
-const { a, h = 'h3', sizes = '(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) 46vw, 380px' } = Astro.props;
+import { type Article, articleUrl, thumb, thumbSrcset, fmtDate, lineOf } from '../lib/site';
+interface Props { a: Article; h?: 'h2' | 'h3'; sizes?: string; big?: boolean; eager?: boolean }
+const { a, h = 'h3', big = false, eager = false, sizes = '(max-width: 640px) calc(100vw - 32px), (max-width: 1024px) 46vw, 380px' } = Astro.props;
 const H = h;
+const l = lineOf(a);
 ---
-<a class="vcard" href={articleUrl(a)} data-cat={a.category}>
+<a class:list={['vcard', big && 'vcard-big']} href={articleUrl(a)} data-cat={a.category} style={`--c:${l.c}`}>
   <span class="thumb">
-    <img
-      src={thumb(a.youtubeId, 'mqdefault')}
-      srcset={thumbSrcset(a.youtubeId)}
-      sizes={sizes}
-      width="1280"
-      height="720"
-      loading="lazy"
-      decoding="async"
-      alt={a.title}
-    />
-    <span class="cat-tag">{a.category}</span>
+    <img src={thumb(a.youtubeId, 'mqdefault')} srcset={thumbSrcset(a.youtubeId)} sizes={sizes} width="1280" height="720" loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" alt="" />
     <span class="dur" aria-label={`片長 ${a.duration}`}>{a.duration}</span>
   </span>
   <span class="vcard-body">
+    <span class="vcard-meta"><span class="code">{a.code}</span>{a.category}<time datetime={a.date}>{fmtDate(a.date)}</time></span>
     <H class="vcard-title">{a.title}</H>
-    <span class="vcard-meta">
-      <time datetime={a.date}>{fmtDate(a.date)}</time>
-      {a.q && <span class="qpill">{a.q}</span>}
-      <span class="vcard-area">{a.area}</span>
-    </span>
+    {big && <span class="vcard-sum">{a.summary}</span>}
   </span>
 </a>

@@ -8,9 +8,8 @@ const articleSlugs = Object.fromEntries(articles.filter((a) => a.q).map((a) => [
 ---
 <Base title="日本地圖" description="3D 立體日本地圖：1000 個日本問題裡提到的景點，依經緯度放在地圖上，可旋轉縮放、搜尋。">
   <header class="page-head">
-    <p class="eyebrow">3D 日本地圖</p>
     <h1>日本地圖</h1>
-    <p class="lead">1000 個問題裡有地點的題目都插上了旗子。拖曳旋轉、滾輪或雙指縮放、右鍵（或雙指）平移；拉近後會出現景點名稱，點旗子看是哪一題。</p>
+    <p class="lead">一支旗子是一個地點。用手指或滑鼠拖曳轉動，雙指或滾輪放大，點旗子看是哪一題。</p>
     <p>要查東京的門票、營業時間和停車，請看<a href={`${base}/tokyo/`}>東京與近郊 100 景點</a>。</p>
   </header>
   <div class="legend" id="legend" aria-label="依類型顯示或隱藏"></div>
@@ -29,37 +28,38 @@ const articleSlugs = Object.fromEntries(articles.filter((a) => a.q).map((a) => [
     <span id="spot-n"></span>
   </div>
   <ul class="spot-list" id="spot-list"></ul>
-  <p class="note">旗子位置用國土地理院的地名與地址搜尋定位，並檢查落在該題所屬的縣內；標「縣」的題目沒有單一地點，旗子插在縣的中央。全國性的題目不在地圖上，請到<a href={`${base}/questions/`}>問題庫</a>查。</p>
+  <p class="note">旗子位置用國土地理院的地名與地址搜尋定位，並檢查落在該題所屬的縣內；標「縣」的題目沒有單一地點，旗子插在縣的中央。全國性的題目不在地圖上，請到<a href={`${base}/questions/`}>找答案</a>查。</p>
   <p class="credit">地圖資料：Natural Earth（公有領域）。地名定位：國土地理院 地名・住所檢索。3D 繪製：three.js。</p>
   <script id="spots-data" type="application/json" set:html={JSON.stringify(spots)} />
 </Base>
 
 <style is:global>
-  .j3d { position: relative; height: 74vh; min-height: 460px; margin: 1rem 0; border-radius: 20px; box-shadow: 0 2px 4px rgba(21,32,43,.06), 0 14px 34px rgba(21,32,43,.12); overflow: hidden; background: linear-gradient(#cfe7ec, #b9dbe2); touch-action: none; }
+  .j3d { position: relative; height: 74vh; min-height: 460px; margin: 1rem 0; border-radius: 14px; overflow: hidden; background: linear-gradient(#cfe7ec, #b9dbe2); touch-action: none; }
   .j3d canvas { display: block; }
   .j3d-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #4a6a70; font-weight: 700; }
   .j3d-ctrl { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
-  .j3d-ctrl button { width: 38px; height: 38px; border: none; border-radius: 10px; background: #fffaf2; box-shadow: 0 2px 6px rgba(0,0,0,.15); font: 700 16px 'Noto Sans TC', sans-serif; cursor: pointer; }
-  .j3d-card { position: absolute; left: 12px; bottom: 12px; max-width: 300px; background: #fffaf2; border-radius: 12px; padding: .8rem 1rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 3; }
+  .j3d-ctrl button { width: 44px; height: 44px; border: none; border-radius: 10px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.15); font: 700 16px var(--sans); cursor: pointer; }
+  .j3d-card { position: absolute; left: 12px; bottom: 12px; max-width: 300px; background: #fff; border-radius: 12px; padding: .8rem 1rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); z-index: 3; }
   .j3d-card strong { display: block; font-size: 1.05rem; margin: .2rem 0; }
-  .j3d-card .tag { display: inline-block; font-size: .75rem; color: #fff; border-radius: 4px; padding: 0 .4rem; }
-  .j3d-label { font: 700 12px 'Noto Sans TC', sans-serif; color: #2b2b2b; background: #fffaf2; border-radius: 999px; padding: 2px 9px; box-shadow: 0 1px 4px rgba(0,0,0,.2); white-space: nowrap; cursor: pointer; user-select: none; }
+  .j3d-card .tag { display: inline-block; font-size: .85rem; color: #fff; border-radius: 4px; padding: 0 .4rem; }
+  .j3d-label { font: 700 12px var(--sans); color: #2b2b2b; background: #fff; border-radius: 999px; padding: 2px 9px; box-shadow: 0 1px 4px rgba(0,0,0,.2); white-space: nowrap; cursor: pointer; user-select: none; }
   .j3d-label b { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
-  .j3d-pref { font: 600 11px 'Noto Sans TC', sans-serif; color: #7b6a52; text-shadow: 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; white-space: nowrap; }
-  .legend { display: flex; gap: .5rem; flex-wrap: wrap; font-size: .9rem; }
-  .legend button { display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; border: 1px solid #ddd5c4; background: #fff; border-radius: 999px; padding: .2rem .75rem; cursor: pointer; font: inherit; }
+  .j3d-pref { font: 600 11px var(--sans); color: #7b6a52; text-shadow: 0 0 3px #fff, 0 0 3px #fff; pointer-events: none; white-space: nowrap; }
+  .legend { display: flex; gap: .5rem; flex-wrap: wrap; font-size: .95rem; }
+  .legend button { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: .2rem .75rem; cursor: pointer; font: inherit; }
   .legend button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
   .legend i { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; }
   .j3d-card a { display: inline-block; margin-top: .4rem; font-weight: 700; }
-  .j3d-card .meta { font-size: .85rem; color: #555; }
+  .j3d-card .meta { font-size: .95rem; color: var(--muted); }
   .spot-find { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
   .spot-find label { font-weight: 700; }
-  .spot-find input { font: inherit; min-height: 44px; padding: 6px 10px; border: 1px solid #ddd5c4; border-radius: 8px; flex: 1 1 220px; }
-  .spot-find span { color: #666; font-size: .9rem; }
+  .spot-find input { font: inherit; min-height: 44px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; flex: 1 1 220px; min-width: 0; max-width: 100%; }
+  .spot-find span { color: var(--muted); font-size: .95rem; }
   .spot-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
-  .spot-list button { border: 1px solid #ddd; background: #fff; border-radius: 999px; padding: .3rem .8rem; min-height: 36px; cursor: pointer; font: inherit; }
-  .note { font-size: .88rem; color: #3a4652; background: #eaf4fb; border-radius: 12px; padding: 12px 16px; margin-top: 1.5rem; }
-  .credit { font-size: .8rem; color: #66717c; }
+  .spot-list button { border: 1px solid #ddd; background: #fff; border-radius: 8px; padding: .3rem .8rem; min-height: 44px; cursor: pointer; font: inherit; }
+  .note { font-size: .95rem; color: var(--ink-2); background: var(--mist); border-radius: 12px; padding: 12px 16px; margin-top: 1.5rem; }
+  @media (max-width: 900px) { .j3d { height: 58vh; min-height: 380px; } }
+  .credit { font-size: .94rem; color: var(--muted); }
 </style>
 
 <script>
@@ -300,15 +300,15 @@ const articleSlugs = Object.fromEntries(articles.filter((a) => a.q).map((a) => [
       const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = s.type; tag.style.background = COLORS[s.type] || '#555';
       const b = document.createElement('strong'); b.textContent = s.title;
       const m = document.createElement('div'); m.className = 'meta';
-      m.textContent = `${s.id}・${s.name}${s.level === 'area' ? '（縣）' : ''}・` + (s.video ? '已上片' : `預計 ${s.date.slice(0, 7).replace('-', '/')}`);
+      m.textContent = `${s.id}・${s.name}${s.level === 'area' ? '（縣）' : ''}・` + (s.video ? '已經回答' : '還沒回答');
       const a = document.createElement('a');
       const slug = JSON.parse(wrap.dataset.articles || '{}')[s.id];
-      if (slug) { a.href = `${BASE}/videos/${slug}/`; a.textContent = '看影片與文章 →'; }
-      else if (s.video) { a.href = s.video; a.textContent = '看影片 →'; }
-      else { a.href = `${BASE}/questions/#${s.id}`; a.textContent = '在問題庫看這題 →'; }
+      if (slug) { a.href = `${BASE}/videos/${slug}/`; a.textContent = '看文章和影片'; }
+      else if (s.video) { a.href = s.video; a.textContent = '看影片'; }
+      else { a.href = `${BASE}/questions/#${s.id}`; a.textContent = '在排隊題目裡看這題'; }
       card.append(tag, b, m, a);
       // 有 3D 模型的景點，多一個入口
-      if (s.name === '淺草寺' || s.name === '雷門') { const d = document.createElement('a'); d.href = `${BASE}/3d/sensoji/`; d.textContent = '看淺草寺 3D 模型 →'; d.style.marginLeft = '1rem'; card.append(d); }
+      if (s.name === '淺草寺' || s.name === '雷門') { const d = document.createElement('a'); d.href = `${BASE}/3d/sensoji/`; d.textContent = '看淺草寺 3D 模型'; d.style.marginLeft = '1rem'; card.append(d); }
       card.hidden = false;
     }
 
@@ -357,7 +357,7 @@ const articleSlugs = Object.fromEntries(articles.filter((a) => a.q).map((a) => [
     function renderList() {
       const s = qIn.value.trim().toLowerCase();
       const found = s ? pins.filter((p) => `${p.s.id} ${p.s.name} ${p.s.title} ${p.s.area}`.toLowerCase().includes(s)) : pins.filter((p) => p.big);
-      qN.textContent = s ? `找到 ${found.length} 個` : `地圖上共 ${pins.length} 個景點；先列出已上片的`;
+      qN.textContent = s ? `找到 ${found.length} 個` : `地圖上共 ${pins.length} 個景點；先列出已經回答的`;
       list.replaceChildren(...found.slice(0, 40).map((p) => {
         const li = document.createElement('li'); const btn = document.createElement('button'); btn.type = 'button';
         btn.textContent = p.s.name; btn.title = p.s.title;

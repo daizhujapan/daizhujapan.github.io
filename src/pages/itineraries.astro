@@ -1,55 +1,45 @@
 ---
 import Base from '../layouts/Base.astro';
-import VideoCard from '../components/VideoCard.astro';
-import questions from '../data/questions.json';
-import { articles, href, fmtDate, weekday, today } from '../lib/site';
-
-const trips = articles.filter((a) => a.category === '行程規劃');
-const now = today();
-const next = questions
-  .filter((q) => q.type === '行程規劃' && q.status !== '已上片' && q.date >= now)
-  .sort((a, b) => a.date.localeCompare(b.date) || a.n - b.n)
-  .slice(0, 6);
+import routes from '../data/routes.json';
+import { bySlug, articleUrl, href, sectionId, lineOf } from '../lib/site';
+const steps = [
+  { t: '哪幾天去', d: '避開人最多的日子，機票和飯店差很多。', a: ['japan-lunar-new-year-less-crowded', 'japan-christmas-2026'] },
+  { t: '飛哪一座機場', d: '機票加上進市區的車錢，一起比。', a: ['taiwan-direct-flights-31-airports', 'narita-or-haneda', 'narita-terminals'] },
+  { t: '住哪一區', d: '先看景點在哪個方向，再看晚上想做什麼。', a: ['stay-osaka-or-kyoto', 'japan-hotel-tax'] },
+  { t: '怎麼移動', d: '市區搭電車，景點分散的地方再考慮開車、包車或搭飛機。', a: ['drive-in-japan', 'japan-domestic-lcc', 'japan-with-parents-and-kids'] },
+];
+const spots = ['tokyo-2026-new-spots', 'q006-disney-vs-usj', 'q005-kiyomizudera', 'q004-kyoto-tower', 'q001-kyoto-railway-museum', 'q002-kaiyukan', 'noto-kagaya', 'sapporo-snow-proposal'].map((s) => bySlug[s]);
 ---
-<Base title="行程攻略" description="日本自由行行程攻略：每支行程影片的文字版，每日路線、交通方式、票價與住宿建議，以及接下來要上片的行程題目。">
+<Base title="行程" description="日本自由行怎麼排：先決定日期、機場、住哪、怎麼移動，再挑現成的一日路線。東京近郊 5 條、沖繩 6 條，附車錢、時間和資料來源。">
   <header class="page-head">
-    <p class="eyebrow">行程攻略</p>
-    <h1>行程攻略</h1>
-    <p>這裡放每支行程影片的文字版：每日路線、交通方式、票價與住宿建議。照著走，就能出發。</p>
+    <h1>行程怎麼排</h1>
+    <p>先決定四件事，再挑一日路線放進去。每一條都連到完整的文字說明和影片。</p>
   </header>
 
-  <section class="sec" style="margin-top: 32px" aria-labelledby="sec-trips">
-    <div class="sec-head">
-      <h2 id="sec-trips">已上片的行程影片</h2>
-      <a class="more" href={`${href('/videos/')}#行程規劃`}>在影片頁看 →</a>
-    </div>
-    <div class="grid">
-      {trips.map((a) => <VideoCard a={a} />)}
-    </div>
+  <section class="sec sec-first" aria-labelledby="sec-steps">
+    <div class="sec-head"><h2 id="sec-steps">先決定這四件事</h2></div>
+    <ol class="steps">
+      {steps.map((s) => <li><h3>{s.t}</h3><p>{s.d}</p><ul>{s.a.map((x) => bySlug[x]).map((a) => <li><a href={articleUrl(a)} style={`--c:${lineOf(a).c}`}><span class="code">{a.code}</span>{a.short}</a></li>)}</ul></li>)}
+    </ol>
   </section>
 
-  {next.length > 0 && (
-    <section class="sec" aria-labelledby="sec-next">
-      <div class="sec-head">
-        <div>
-          <h2 id="sec-next">接下來的行程題目</h2>
-          <p>問題庫裡類型為「行程規劃」、還沒上片的近期 {next.length} 題。</p>
-        </div>
-        <a class="more" href={href('/questions/')}>完整問題庫 →</a>
-      </div>
-      <ol class="uplist">
-        {next.map((q) => (
-          <li>
-            <a href={`${href('/questions/')}#${q.id}`}>
-              <span class="up-date"><b>{q.date.slice(5).replace('-', '/')}</b><small>{q.date.slice(0, 4)}・{weekday(q.date)}</small></span>
-              <span>
-                <span class="up-title">{q.title}</span>
-                <span class="up-meta">{q.id}・{q.area}・{q.status}・預計 {fmtDate(q.date)}</span>
-              </span>
-            </a>
-          </li>
+  {routes.map((g) => (
+    <section class="sec" aria-label={g.group}>
+      <div class="sec-head"><h2>{g.group}</h2><a class="more" href={articleUrl(bySlug[g.slug])}>看整篇比較</a></div>
+      <ul class="routes" style={`--c:${lineOf(bySlug[g.slug]).c}`}>
+        {g.items.map((r) => (
+          <li><a href={`${articleUrl(bySlug[g.slug])}#${sectionId(r.sec)}`}>
+            <span class="rt-n"><b>{r.name}</b><small>{r.info}</small></span>
+            <span class="rt-s">{r.stops.map((s) => <span><i class="stop" aria-hidden="true"></i>{s}</span>)}</span>
+          </a></li>
         ))}
-      </ol>
+      </ul>
     </section>
-  )}
+  ))}
+
+  <section class="sec" aria-labelledby="sec-spots">
+    <div class="sec-head"><h2 id="sec-spots">可以排進去的地方</h2><a class="more" href={href('/tokyo/')}>看東京 100 景點</a></div>
+    <ul class="pills">{spots.map((a) => <li><a href={articleUrl(a)} style={`--c:${lineOf(a).c}`}><span class="code">{a.code}</span>{a.short}</a></li>)}</ul>
+  </section>
+  <div class="notice"><p>票價和時間在 2026 年 11 到 12 月查證，出發前請再看一次官方公告。</p></div>
 </Base>

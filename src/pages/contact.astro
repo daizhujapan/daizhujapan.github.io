@@ -2,11 +2,10 @@
 import Base from '../layouts/Base.astro';
 import { site, href } from '../lib/site';
 ---
-<Base title="聯絡" description="想問的日本問題，歡迎到影片下方留言，或在 Threads、Instagram 私訊大豆，會優先排進問題庫。">
+<Base title="聯絡" description="想問的日本問題，歡迎到影片下方留言，或在 Threads、Instagram 私訊大豆，會優先回答。">
   <header class="page-head">
-    <p class="eyebrow">聯絡</p>
     <h1>聯絡大豆</h1>
-    <p>想知道的日本問題，歡迎到影片下方留言，或在 Threads、Instagram 私訊我，會優先排進<a href={href('/questions/')}>問題庫</a>。</p>
+    <p>想知道的日本問題，歡迎到影片下方留言，或在 Threads、Instagram 私訊我，會優先回答。已經回答過的，先到<a href={href('/questions/')}>找答案</a>搜尋看看。</p>
   </header>
   <ul class="links">
     <li><a href={site.links.youtube} rel="noopener"><b>YouTube</b><span>影片下方留言</span></a></li>

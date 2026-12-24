@@ -1,0 +1,5 @@
+---
+import { phrases } from '../lib/site';
+const { t } = Astro.props;
+---
+{phrases(t).map((x: string) => <span class="ph">{x}</span>)}
