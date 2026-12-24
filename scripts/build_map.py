@@ -1,5 +1,5 @@
 """手繪日本地圖資料：python3 scripts/build_map.py（需要 shapely）→ src/data/map.json
-景點改了（spots.json、tokyo100.json、articles.json）就重跑一次。地形：Natural Earth（公有領域）。"""
+景點改了（spots.json、tokyo100.json、kanto.json、articles.json）就重跑一次。地形：Natural Earth（公有領域）。"""
 import json, math, os, re, sys, zlib
 from collections import OrderedDict, defaultdict
 from shapely.geometry import shape, Point, Polygon, MultiPolygon, box, LineString
@@ -102,7 +102,8 @@ def chubby(g,r=5,gap=1.6,amin=60):
 def fit(g,W,H,pad): a,b,c,d=g.bounds; s=min((W-2*pad)/(c-a),(H-2*pad)/(d-b)); w,h=(c-a)*s+2*pad,(d-b)*s+2*pad; return s,(pad-a*s+(W-w)/2),(pad-b*s),h
 T=lambda g,m:affinity.affine_transform(g,[m[0],0,0,m[0],m[1],m[2]])
 # ── 景點 ────────────────────────────────────────────
-spots=J('src/data/spots.json'); t100=J('src/data/tokyo100.json'); art={a['q']:a for a in J('src/data/articles.json') if a['q']}
+spots=J('src/data/spots.json'); t100=J('src/data/tokyo100.json')+J('src/data/kanto.json'); # 東京 100 是 1–100，關東是 201 起
+art={a['q']:a for a in J('src/data/articles.json') if a['q']}
 for s in spots:
     if s['name']=='大沼公園': s['lat'],s['lng']=41.975,140.669   # 原資料落在苫小牧附近的同名地點
 KEY=lambda n:re.sub(r'（.*?）|[・\s]','',n)
@@ -113,7 +114,7 @@ tid={n:i for i,n,_ in AREA['tokyo']}
 for t in t100:
     m=re.match(r'東京都|.{2,3}県',t['addr'])[0]
     k=('tokyo',tid[t['area']]) if m=='東京都' else (RA[JPREF[m]],JPREF[m])
-    pl[k].append(dict(name=t['name'],ja=t['ja'],type=t['type'],lat=t['lat'],lng=t['lng'],t=t['id'],must=t['lv']=='必排',adult=t['adult'].replace('円','日圓') if t['adult']!='—' else '',d3=t.get('d3'),q=[]))
+    pl[k].append(dict(name=t['name'],ja=t['ja'],type=t['type'],lat=t['lat'],lng=t['lng'],t=t['id'],must=t['lv']=='必排',adult=t['adult'].replace('円','日圓') if t['adult']!='—' else '',d3=t.get('d3'),m=t.get('m'),i=t.get('i'),e=t.get('e'),q=[]))
 km=lambda a,b:math.hypot((a['lat']-b['lat'])*111,(a['lng']-b['lng'])*90)
 def locate(s):
     x,y=pr(s['lng'],s['lat'])
@@ -134,7 +135,7 @@ merged=[]; alias=defaultdict(list)
 def add(s,link=None):
     k=locate(s)
     if k[1]=='islands': k=('tokyo','west'); s=dict(s,far=1)
-    e=next((p for p in pl[k] if KEY(p['name'])==KEY(s['name']) or (km(p,s)<2.5 and (KEY(p['name']) in KEY(s['name']) or KEY(s['name']) in KEY(p['name'])))),None)
+    e=next((p for p in pl[k] if KEY(p['name'])==KEY(s['name'])),None) or next((p for p in pl[k] if p.get('t',0)<200 and (km(p,s)<2.5 and (KEY(p['name']) in KEY(s['name']) or KEY(s['name']) in KEY(p['name'])))),None)
     if e:
         merged.append((e['name'],s['name']))
         if s['name']!=e['name']: alias[k,e['name']].append(s['name'])
@@ -264,8 +265,8 @@ for r,name,ic,col,say in REG:
             if r not in('tokyo','okinawa'): q=pr(p['lng'],p['lat']); u,v=q[0]*m[0]+m[1],q[1]*m[0]+m[2]
             L=[list(z) for z in links(p['name'])]
             if p.get('a') and p['a'][0] not in [z[0] for z in L]: L.append(list(p['a']))
-            sn=re.sub(r'（.*?）','',p['name']).replace('MIYASHITA PARK','').replace('藤子・F・不二雄','哆啦A夢').split('・')[0].strip(); used.add(pic(p['name'],p['type']))
-            ident=np_36(zlib.crc32((an+p['name']).encode())); A['places'].append({k:v for k,v in dict(id=ident,m=stay(p['name'],pic(p['name'],p['type'])),lat=round(p['lat'],5),lng=round(p['lng'],5),name=p['name'],s=sn+'（離島）' if p.get('far') else sn,i=pic(p['name'],p['type']),ja=p.get('ja'),x=round(x,1),y=round(y,1),u=round(u,1),v=round(v,1),t=p.get('t'),adult=p.get('adult'),d3=p.get('d3'),a=L,q=[list(z) for z in p['q']]).items() if v not in(None,False,[],'')})
+            sn=re.sub(r'（.*?）','',p['name']).replace('MIYASHITA PARK','').replace('藤子・F・不二雄','哆啦A夢').split('・')[0].strip(); used.add(p.get('i') or pic(p['name'],p['type']))
+            ident=np_36(zlib.crc32((an+p['name']).encode())); A['places'].append({k:v for k,v in dict(id=ident,m=p.get('m') or stay(p['name'],pic(p['name'],p['type'])),lat=round(p['lat'],5),lng=round(p['lng'],5),name=p['name'],s=sn+'（離島）' if p.get('far') else sn,i=p.get('i') or pic(p['name'],p['type']),ja=p.get('ja'),x=round(x,1),y=round(y,1),u=round(u,1),v=round(v,1),t=p.get('t'),adult=p.get('adult'),d3=p.get('d3'),e=p.get('e'),a=L,q=[list(z) for z in p['q']]).items() if v not in(None,False,[],'')})
         R['areas'].append(A)
     R['n']=sum(a['n'] for a in R['areas']); out['regions'].append(R)
 out['icons']={k:I[k] for k in I if k in used}

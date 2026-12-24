@@ -96,7 +96,7 @@ export function run(list: Spot[], day: number, o: Opt): { stops: Stop[]; head: N
     if (b && at < b[0]) { const go = Math.min(b[0], (w?.c ?? 1440) - 30); if (lateK(s) || go - at <= 60) at = Math.max(at, go); else { skip = true; cost += 35; } }
     let wait = at - t; if (!i && home && !inn) { head[0].at = head[0].end = at - mv; cost += wait * 0.3; wait = 0; } // 第一站還沒開，就晚點出門
     cost += lateK(s) ? Math.min(110, wait * 0.4) : wait * 0.55;
-    if (b && at > b[1]) { const must = /日落前/.test(s.b![3]) ? 3 : 1; cost += Math.min(150 * must, (at - b[1]) * 0.6 * must); }
+    if (b && at > b[1]) { const must = s.b![0] === 'open' ? 4 : /日落前/.test(s.b![3]) ? 3 : 1; cost += Math.min(150 * must, (at - b[1]) * 0.6 * must); }
     const last = w ? w.c - Math.min(s.m, 45) : 0;
     if (!w) { warn.push('這天公休'); cost += 2500; }
     else if (at > last) { warn.push(w.known ? '到的時候快關門或已經關了' : '可能太晚'); cost += w.known ? 700 + (at - last) : 90; }
@@ -170,7 +170,7 @@ function split(l: Spot[], caps: number[], o: Opt) {
 /** 主程式：days＝0 代表自動決定天數；排太滿就多加一天再試 */
 export function plan(all: Spot[], days: number, o: Opt): Spot[][] {
   let r = make(all, days, o); if (days || all.length > 60) return r;
-  const bad = (g: Spot[][]) => g.reduce((n, q, d) => { const x = run(q, d, { ...o, n: g.length }), z = x.stops[x.stops.length - 1]; return n + (q.length > 2 && z.end > 1200 ? 1 : 0) + (x.tail.some((t) => t.warn?.includes('趕不上飛機')) ? 2 : 0) + x.stops.filter((t) => t.warn.some((w) => /公休|關門|天黑換|到的時候天黑|太晚/.test(w))).length; }, 0);
+  const bad = (g: Spot[][]) => g.reduce((n, q, d) => { const x = run(q, d, { ...o, n: g.length }), z = x.stops[x.stops.length - 1]; return n + (q.length > 2 && z.end > 1200 ? 1 : 0) + (x.tail.some((t) => t.warn?.includes('趕不上飛機')) ? 2 : 0) + x.stops.filter((t) => t.warn.some((w) => /公休|關門|天黑換|到的時候天黑|太晚/.test(w)) || (t.s.b?.[0] === 'open' && t.at > best(t.s, o, d)![1] + 60)).length; }, 0);
   for (let i = 0, b = bad(r); b && i < 3 && r.length < 16; i++) { const q = make(all, r.length + 1, o), c = bad(q); if (c >= b || q.length <= r.length) break; r = q; b = c; }
   return r;
 }

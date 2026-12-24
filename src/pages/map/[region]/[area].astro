@@ -8,7 +8,8 @@ import Want from '../../../components/Want.astro';
 import DayFilter from '../../../components/DayFilter.astro';
 import SpotInfo from '../../../components/SpotInfo.astro';
 import intro from '../../../data/intro.json';
-import t100 from '../../../data/tokyo100.json';
+import tokyo from '../../../data/tokyo100.json';
+import kanto from '../../../data/kanto.json';
 import { offDays, MAYBE } from '../../../lib/spotinfo';
 import { href, bySlug, sectionId } from '../../../lib/site';
 import { regions, type Region, type Area } from '../../../lib/mapdata';
@@ -16,6 +17,7 @@ export function getStaticPaths() { return regions.flatMap((r) => r.areas.map((a)
 const { r, a } = Astro.props as { r: Region; a: Area };
 const pref = ['tokyo', 'hokkaido', 'okinawa'].includes(r.id) ? r.name : a.name;
 const gmap = (p: Area['places'][number]) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.ja ?? `${p.name} ${pref}`)}`;
+const t100 = [...tokyo, ...kanto];
 const T = Object.fromEntries(t100.map((t) => [t.id, t]));
 const day = (t?: number) => (t ? { off: offDays(T[t].h).join(','), maybe: MAYBE[t] && JSON.stringify(MAYBE[t]) } : {});
 const SITE = intro as unknown as Record<string, { u?: string }>;

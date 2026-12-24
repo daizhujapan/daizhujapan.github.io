@@ -29,10 +29,10 @@ function days(ds: number[]) {
 export function hours(h: string[]): { d: string; t: string; off: boolean }[] {
   const g = new Map<string, number[]>();
   h.forEach((x, i) => g.set(x, [...(g.get(x) ?? []), i]));
-  return [...g].map(([x, ds]) => ({ d: days(ds), t: tidy(x), off: isOff(x) })).sort((a, b) => +a.off - +b.off);
+  return [...g].map(([x, ds]) => ({ d: x === '還沒查到' ? '' : days(ds), t: tidy(x), off: isOff(x) })).sort((a, b) => +a.off - +b.off);
 }
 /** 不是每週都休，但那天要小心的 */
-export const MAYBE: Record<number, Record<number, string>> = { 41: { 0: '北展望室第 2、4 個週一休', 1: '南展望室第 1、3 個週二休' }, 21: { 2: '部分週三多數店休' } };
+export const MAYBE: Record<number, Record<number, string>> = { 41: { 0: '北展望室第 2、4 個週一休', 1: '南展望室第 1、3 個週二休' }, 21: { 2: '部分週三多數店休' }, 250: { 1: '12–3 月的週二休' }, 246: { 1: '1–2 月的週二休', 2: '1–2 月、6 月的週三休' } };
 /** 停車：有沒有＋多少錢，一句話 */
 export function parking(s: Pick<Info, 'park' | 'fee'>) {
   const p = s.park === '—' ? '' : tidy(s.park), f = ['—', '待查', '依各停車場', ''].includes(s.fee) || s.fee === s.park ? '' : tidy(s.fee);
