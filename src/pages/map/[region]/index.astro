@@ -8,6 +8,7 @@ import Want from '../../../components/Want.astro';
 import DayFilter from '../../../components/DayFilter.astro';
 import tokyo from '../../../data/tokyo100.json';
 import kanto from '../../../data/kanto.json';
+import rest from '../../../data/rest.json';
 import { offDays, MAYBE } from '../../../lib/spotinfo';
 import POS from '../../../data/map-pos.json';
 import { href } from '../../../lib/site';
@@ -18,7 +19,7 @@ const { r } = Astro.props as { r: Region };
 const ADJ = (POS as unknown as Record<string, Record<string, [number, number, number, number, number]>>)[r.id] ?? {};
 const label: Record<string, string> = { '札幌・小樽・登別': '札幌小樽', '旭川・富良野': '旭川富良野', '知床・釧路・帶廣': '知床釧路', '石垣島與八重山': '石垣島', '慶良間群島': '慶良間', '中部與西海岸': '中部', '那霸與南部': '那霸', '淺草・晴空塔': '淺草', '上野・谷根千': '上野', '秋葉原・神田': '秋葉原', '東京車站・銀座': '銀座', '六本木・麻布': '六本木', '台場・豐洲': '台場' };
 const areas = r.areas.map((a) => ({ id: a.id, full: a.name, n: a.n, name: label[a.name] ?? a.name, icon: a.icon, href: href(`/map/${r.id}/${a.id}/`), p: ADJ[a.id] ?? ([a.c[0], a.c[1] - 16, 78, a.c[0], a.c[1] + 54] as [number, number, number, number, number]) }));
-const t100 = [...tokyo, ...kanto];
+const t100 = [...tokyo, ...kanto, ...rest];
 const T = Object.fromEntries(t100.map((t) => [t.id, t]));
 const day = (t?: number) => (t ? { off: offDays(T[t].h).join(','), maybe: MAYBE[t] && JSON.stringify(MAYBE[t]) } : {});
 // 關東地圖中間是東京，點了或放大就進東京

@@ -1,5 +1,5 @@
 """手繪日本地圖資料：python3 scripts/build_map.py（需要 shapely）→ src/data/map.json
-景點改了（spots.json、tokyo100.json、kanto.json、articles.json）就重跑一次。地形：Natural Earth（公有領域）。"""
+景點改了（spots.json、tokyo100.json、kanto.json、rest.json、articles.json）就重跑一次。地形：Natural Earth（公有領域）。"""
 import json, math, os, re, sys, zlib
 from collections import OrderedDict, defaultdict
 from shapely.geometry import shape, Point, Polygon, MultiPolygon, box, LineString
@@ -102,7 +102,7 @@ def chubby(g,r=5,gap=1.6,amin=60):
 def fit(g,W,H,pad): a,b,c,d=g.bounds; s=min((W-2*pad)/(c-a),(H-2*pad)/(d-b)); w,h=(c-a)*s+2*pad,(d-b)*s+2*pad; return s,(pad-a*s+(W-w)/2),(pad-b*s),h
 T=lambda g,m:affinity.affine_transform(g,[m[0],0,0,m[0],m[1],m[2]])
 # ── 景點 ────────────────────────────────────────────
-spots=J('src/data/spots.json'); t100=J('src/data/tokyo100.json')+J('src/data/kanto.json'); # 東京 100 是 1–100，關東是 201 起
+spots=J('src/data/spots.json'); t100=J('src/data/tokyo100.json')+J('src/data/kanto.json')+J('src/data/rest.json'); # 東京 100 是 1–100，關東 201 起，其他地方 301 起
 art={a['q']:a for a in J('src/data/articles.json') if a['q']}
 for s in spots:
     if s['name']=='大沼公園': s['lat'],s['lng']=41.975,140.669   # 原資料落在苫小牧附近的同名地點
@@ -112,8 +112,10 @@ RA={a[0]:r for r in AREA for a in AREA[r] if r!='okinawa'}
 pl=defaultdict(list); extra=defaultdict(list)
 tid={n:i for i,n,_ in AREA['tokyo']}
 for t in t100:
-    m=re.match(r'東京都|.{2,3}県',t['addr'])[0]
-    k=('tokyo',tid[t['area']]) if m=='東京都' else (RA[JPREF[m]],JPREF[m])
+    if t.get('k'): k=tuple(t['k'])
+    else:
+        m=re.match(r'東京都|.{2,3}県',t['addr'])[0]
+        k=('tokyo',tid[t['area']]) if m=='東京都' else (RA[JPREF[m]],JPREF[m])
     pl[k].append(dict(name=t['name'],ja=t['ja'],type=t['type'],lat=t['lat'],lng=t['lng'],t=t['id'],must=t['lv']=='必排',adult=t['adult'].replace('円','日圓') if t['adult']!='—' else '',d3=t.get('d3'),m=t.get('m'),i=t.get('i'),e=t.get('e'),q=[]))
 km=lambda a,b:math.hypot((a['lat']-b['lat'])*111,(a['lng']-b['lng'])*90)
 def locate(s):
@@ -135,9 +137,10 @@ merged=[]; alias=defaultdict(list)
 def add(s,link=None):
     k=locate(s)
     if k[1]=='islands': k=('tokyo','west'); s=dict(s,far=1)
-    e=next((p for p in pl[k] if KEY(p['name'])==KEY(s['name'])),None) or next((p for p in pl[k] if p.get('t',0)<200 and (km(p,s)<2.5 and (KEY(p['name']) in KEY(s['name']) or KEY(s['name']) in KEY(p['name'])))),None)
+    e=next((p for p in pl[k] if KEY(p['name'])==KEY(s['name'])),None) or next((p for p in pl[k] if not 200<p.get('t',0)<300 and (km(p,s)<2.5 and (KEY(p['name']) in KEY(s['name']) or KEY(s['name']) in KEY(p['name'])))),None)
     if e:
         merged.append((e['name'],s['name']))
+        if s.get('far'): e['far']=1
         if s['name']!=e['name']: alias[k,e['name']].append(s['name'])
     else: e=dict(name=s['name'],type=s['type'],lat=s['lat'],lng=s['lng'],q=[],far=s.get('far')); pl[k].append(e)
     if link: e['a']=link

@@ -21,6 +21,7 @@ const AIRT: Record<string, Record<string, [number, number]>> = {
   hnd: { ueno: [55, 45], asakusa: [55, 45], tokyo: [45, 35], shinjuku: [65, 50], ikebukuro: [70, 55], shibuya: [60, 45], shinagawa: [30, 25], maihama: [65, 40] },
 };
 const NIGHT = '末班車可能沒了，建議搭計程車或住機場附近';
+const FAR = 90, EARLY = 90; // 第一段要坐 90 分鐘以上，就提早 90 分鐘出門（最早 7 點）
 export const ENTRY = 75, BEFORE = 150, BAG = 20; // 入境領行李、起飛前多久到機場、放行李或拿行李
 const R = Math.PI / 180;
 export const km = (p: { a: number; o: number }, q: { a: number; o: number }) => { const a = Math.sin(((q.a - p.a) * R) / 2) ** 2 + Math.cos(p.a * R) * Math.cos(q.a * R) * Math.sin(((q.o - p.o) * R) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(a)); };
@@ -84,10 +85,13 @@ export function run(list: Spot[], day: number, o: Opt): { stops: Stop[]; head: N
   if (inn) {
     t = o.arr! + ENTRY; head.push({ p: o.inn!, air: true, at: o.arr!, end: t, text: `飛機 ${hm(o.arr!)} 到，入境和領行李抓 ${dur(ENTRY)}` }); prev = o.inn;
     if (home && !o.car) { const g = leg(prev!, home); t += g.t; head.push({ p: home, air: false, at: t, end: t + BAG, leg: g, text: '先把行李放飯店', warn: t > 1435 ? NIGHT : undefined }); t += BAG; prev = home; }
-  } else if (home) { head.push({ p: home, air: false, at: t, end: t, text: '從飯店出發' }); prev = home; }
+  } else if (home) {
+    const early = list.length > 0 && !isAir(list[0]) && leg(home, list[0]).t >= FAR; if (early) t = Math.max(Math.min(420, t), t - EARLY);
+    head.push({ p: home, air: false, at: t, end: t, text: early ? '今天去遠的地方，早一點出門' : '從飯店出發' }); prev = home;
+  }
   list.forEach((s, i) => {
     const w = open(s, wd), g = prev ? leg(prev, s) : undefined, mv = g?.t ?? 0, warn: string[] = []; let lunch: number | undefined;
-    t += mv; cost += mv * 1.5 + Math.max(0, mv - 45) * 3;
+    t += mv; cost += mv * 1.5 + Math.max(0, mv - 45) * 3 + (i ? Math.max(0, mv - 120) * 6 : 0);
     if (!ate && t >= 690 && t < 870 && (i || inn)) { lunch = t; t += 60; ate = true; }
     const b = best(s, o, day); let at = t;
     if (w) { if (at < w.o) at = w.o; }
@@ -142,7 +146,7 @@ export function order(all: Spot[], day: number, o: Opt): { l: Spot[]; c: number 
   }
   return { l, c: bc };
 }
-const load = (l: Spot[], o: Opt) => l.reduce((n, s, i) => n + s.m + (i ? travel(km(l[i - 1], s)) : 0), l.length > 2 ? 60 : 0) + (o.home && l.length ? travel(km(o.home, l[0])) + travel(km(l[l.length - 1], o.home)) : 0);
+const load = (l: Spot[], o: Opt) => l.reduce((n, s, i) => n + s.m + (i ? travel(km(l[i - 1], s)) : 0), l.length > 2 ? 60 : 0) + (o.home && l.length ? travel(km(o.home, l[0])) + travel(km(l[l.length - 1], o.home)) - (travel(km(o.home, l[0])) >= FAR ? EARLY : 0) : 0);
 /** 這一天能用幾分鐘：抵達那天從入境算起，回程那天到要去機場為止 */
 function capOf(d: number, o: Opt) {
   const bag = o.car ? 0 : BAG; let a = o.start, z = o.end + 60;
@@ -171,9 +175,17 @@ function split(l: Spot[], caps: number[], o: Opt) {
 export function plan(all: Spot[], days: number, o: Opt): Spot[][] {
   let r = make(all, days, o); if (days || all.length > 60) return r;
   const bad = (g: Spot[][]) => g.reduce((n, q, d) => { const x = run(q, d, { ...o, n: g.length }), z = x.stops[x.stops.length - 1]; return n + (q.length > 2 && z.end > 1200 ? 1 : 0) + (x.tail.some((t) => t.warn?.includes('趕不上飛機')) ? 2 : 0) + x.stops.filter((t) => t.warn.some((w) => /公休|關門|天黑換|到的時候天黑|太晚/.test(w)) || (t.s.b?.[0] === 'open' && t.at > best(t.s, o, d)![1] + 60)).length; }, 0);
-  for (let i = 0, b = bad(r); b && i < 3 && r.length < 16; i++) { const q = make(all, r.length + 1, o), c = bad(q); if (c >= b || q.length <= r.length) break; r = q; b = c; }
+  // 同一個遠的地方跑兩天，等於多坐一趟來回的長途車，算成很大的缺點
+  const all2 = (g: Spot[][]) => bad(g) + twice(g, o) * 2;
+  for (let i = 0, b = all2(r); b && i < 3 && r.length < 16; i++) { const q = make(all, r.length + 1, o), c = all2(q); if (c >= b || q.length <= r.length) break; r = q; b = c; }
+  for (let i = 0; i < 3 && r.length > 1 && twice(r, o); i++) { const q = make(all, r.length - 1, o); if (all2(q) >= all2(r) || q.length >= r.length) break; r = q; }
+  // 中間空出一整天，就少排一天
+  for (let i = 0; i < 3 && r.some((q, d) => !q.length && !isIn({ ...o, n: r.length }, d) && !isOut({ ...o, n: r.length }, d)); i++) { const q = make(all, r.length - 1, o); if (all2(q) > all2(r) || q.length >= r.length) break; r = q; }
   return r;
 }
+const farOf = (s: Spot, o: Opt) => !!o.home && km(o.home, s) > 60;
+/** 有幾對日子去同一個遠的地方 */
+const twice = (g: Spot[][], o: Opt) => g.reduce((n, q, i) => n + g.slice(i + 1).filter((p) => q.some((s) => farOf(s, o) && p.some((x) => farOf(x, o) && km(x, s) < 35))).length, 0);
 function make(all: Spot[], days: number, o: Opt): Spot[][] {
   CAR = !!o.car;
   // 機場放在最後一天的最後
@@ -200,7 +212,7 @@ function make(all: Spot[], days: number, o: Opt): Spot[][] {
   if (K > 1) {
     const val = g.map(val1);
     for (let r = 0; r < 3; r++) for (const s of sp) {
-      const from = g.findIndex((q) => q.includes(s)); if (g[from].length < 2 && !isIn(o, A[from]) && !isOut(o, A[from])) continue; // 抵達日、回程日可以空著
+      const from = g.findIndex((q) => q.includes(s)); if (g[from].length < 2 && !isIn(o, A[from]) && !isOut(o, A[from]) && !(farOf(s, o) && g.some((q, d) => d !== from && q.some((x) => km(x, s) < 35)))) continue; // 抵達日、回程日可以空著；遠的地方可以併到同一天
       const rest = g[from].filter((x) => x !== s), rv = val1(rest, from); let bd = -1, bg = 8, bv = 0;
       g.forEach((q, d) => { if (d === from) return; const v = val1([...q, s], d), gain = val[from] + val[d] - rv - v; if (gain > bg) { bg = gain; bd = d; bv = v; } });
       if (bd >= 0) { g[from] = rest; g[bd] = [...g[bd], s]; val[from] = rv; val[bd] = bv; }
