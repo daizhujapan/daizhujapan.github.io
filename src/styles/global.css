@@ -130,14 +130,13 @@ button, input, select { font: inherit; color: inherit; }
 /* 工具 */
 .tools { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 16px; }
 .tool { background: var(--mist); border-radius: 14px; padding: 26px 28px; text-decoration: none; color: var(--ink-2); }
+.tool .doodle { flex: none; overflow: visible; }
+.tool:not(.tool-map) { display: flex; align-items: flex-start; gap: 18px; }
 .tool b { display: block; color: var(--ink); font-size: 1.2rem; font-weight: 800; margin-bottom: 4px; }
 .tool:hover b { text-decoration: underline; text-underline-offset: .25em; }
-.tool-map { grid-row: span 2; background: var(--ink); color: #cfd8ea; display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
-.tool-map b { color: #fff; }
-.tool-map svg { width: 100%; max-height: 220px; }
-.tool-map path { fill: #2c416e; }
-.tool-map circle { fill: #8fa6d6; }
-.tool-map .hot { fill: var(--sign); }
+.tool-map { grid-row: span 2; background: #c4e7f1 url(/crayon.png); color: var(--ink); display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
+.tool-map > svg { width: 100%; max-height: 300px; }
+.tool-map > svg > path { stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
 .tool:last-child { grid-column: 2 / -1; }
 
 /* 內頁開頭 */

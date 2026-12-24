@@ -1,17 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
 import VideoCard from '../components/VideoCard.astro';
+import Doodle from '../components/Doodle.astro';
 import LineRow from '../components/LineRow.astro';
 import spots from '../data/spots.json';
 import tokyo from '../data/tokyo100.json';
 import { articles, site, href, articleUrl, byLine, bySlug, questionCount, lineOf, thumb } from '../lib/site';
-import { japanSvg } from '../lib/japanSvg';
+import { regions, japan, icons, total } from '../lib/mapdata';
 
 const lines = byLine();
 const [first, ...rest] = articles;
 const popular = [...articles].sort((a, b) => a.pop - b.pop).slice(0, 5);
 const quick = ['narita-or-haneda', 'q248-tax-free-refund', 'japan-hotel-tax', 'drive-in-japan', 'japan-with-parents-and-kids', 'japan-entry-card-q4'].map((s) => bySlug[s]);
-const map = japanSvg(spots as any[]);
 
 const origin = new URL(href('/'), Astro.site).href;
 const ld = {
@@ -74,12 +74,15 @@ const ld = {
 
   <section class="sec tools" aria-label="排行程的工具">
     <a class="tool tool-map" href={href('/map/')}>
-      <svg viewBox={map.viewBox} aria-hidden="true"><path d={map.d} />{map.pins.map((p) => <circle cx={p.x} cy={p.y} r={p.hot ? 7 : 2.6} class={p.hot ? 'hot' : ''} />)}</svg>
-      <span><b>3D 日本地圖</b>{spots.length} 個地點都插了旗子，轉一轉就知道誰在誰旁邊。</span>
+      <svg viewBox={`0 0 ${japan.w} ${japan.h}`} aria-hidden="true">
+        {regions.map((r) => <path d={japan.shapes[r.id]} fill={r.color} />)}
+        {([['hokkaido', 612, 108, 130], ['tohoku', 506, 308, 110], ['chubu', 382, 480, 110], ['kansai', 300, 584, 96], ['kyushu', 112, 690, 110], ['okinawa', 130, 104, 110]] as const).map(([id, x, y, w]) => <svg x={x - w / 2} y={y - w / 2} width={w} height={w} viewBox="-3 -3 106 106" set:html={icons[id === 'hokkaido' ? 'snowman' : regions.find((r) => r.id === id)!.icon]} />)}
+      </svg>
+      <span><b>手繪日本地圖</b>先點大分區，再點小分區，{total} 個景點都在上面。</span>
     </a>
-    <a class="tool" href={href('/tokyo/')}><b>東京與近郊 {tokyo.length} 個景點</b>門票、營業時間、停車、團體價放在一張地圖上，可以篩選。</a>
-    <a class="tool" href={href('/itineraries/')}><b>現成的一日路線</b>東京近郊 5 條、沖繩 6 條，車錢和時間都寫好了。</a>
-    <a class="tool" href={href('/3d/sensoji/')}><b>淺草寺 3D 模型</b>照真實尺寸做的，出發前先走一遍。</a>
+    <a class="tool" href={href('/tokyo/')}><Doodle n="tower" s={60} /><span><b>東京與近郊 {tokyo.length} 個景點</b>門票、營業時間、停車、團體價放在一張地圖上，可以篩選。</span></a>
+    <a class="tool" href={href('/itineraries/')}><Doodle n="train" s={60} /><span><b>現成的一日路線</b>東京近郊 5 條、沖繩 6 條，車錢和時間都寫好了。</span></a>
+    <a class="tool" href={href('/3d/sensoji/')}><Doodle n="lantern" s={60} /><span><b>淺草寺 3D 模型</b>照真實尺寸做的，出發前先走一遍。</span></a>
   </section>
   <script>
     // 手機：路線先收起來，點一下展開那一條

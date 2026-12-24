@@ -1,0 +1,135 @@
+---
+// 可以放大縮小的手繪地圖。放越大，出現的景點名字越多；放不下的先畫成小點。
+import { DEFS, sprite, icons } from '../lib/mapdata';
+interface Pin { s: string; i: string; x: number; y: number; href: string; k: string }
+interface Label { name: string; icon: string; href: string; p: [number, number, number, number, number] }
+interface Props { w?: number; h: number; pins: Pin[]; areas?: Label[]; focus?: number[] | null; label: string }
+const { w = 720, h, pins, areas = [], focus = null, label } = Astro.props as Props;
+---
+<div class="zm" data-w={w} data-h={h} data-focus={focus ? focus.join(',') : undefined} data-areas={areas.length ? '1' : undefined} role="group" aria-label={label}>
+  <svg class="jm-svg zm-svg" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet">
+    <defs set:html={DEFS} />
+    <slot />
+  </svg>
+  <svg width="0" height="0" class="sr" aria-hidden="true"><defs set:html={sprite([...pins.map((p) => p.i), ...areas.map((a) => a.icon)])} /></svg>
+  {areas.map((a) => <a class="zm-area" href={a.href} data-p={a.p.join(',')}><svg aria-hidden="true"><use href={`#i-${a.icon}`} /></svg><b>{a.name}</b></a>)}
+  {pins.map((p) => <a class="mk" href={p.href} data-x={p.x} data-y={p.y} data-k={p.k}><svg aria-hidden="true"><use href={`#i-${p.i}`} /></svg><b>{p.s}</b></a>)}
+  <div class="zm-ctl"><button type="button" data-z="in" aria-label="放大">＋</button><button type="button" data-z="out" aria-label="縮小">－</button><button type="button" data-z="all" aria-label="看整張地圖">全圖</button></div>
+  <p class="zm-tip">兩指放大，會出現更多景點</p>
+  <div class="zm-card" hidden aria-live="polite"></div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('.zm').forEach((box) => {
+    const W = +box.dataset.w!, H = +box.dataset.h!, svg = box.querySelector<SVGSVGElement>('.zm-svg')!, tex = box.querySelector('pattern')!;
+    const card = box.querySelector<HTMLElement>('.zm-card')!, tip = box.querySelector<HTMLElement>('.zm-tip')!;
+    const areas = [...box.querySelectorAll<HTMLElement>('.zm-area')].map((el) => ({ el, p: el.dataset.p!.split(',').map(Number) }));
+    const pins = [...box.querySelectorAll<HTMLElement>('.mk')].map((el) => ({ el, x: +el.dataset.x!, y: +el.dataset.y!, w: 0, h: 0, st: '' }));
+    const hasAreas = areas.length > 0, SHOW = 1.7; // 大分區圖：放大到 1.7 倍開始出現景點
+    let bw = 0, bh = 0, base = 1, k = 1, cx = W / 2, cy = H / 2, max = 14, picked = -1, raf = 0;
+    box.classList.add('on');
+
+    function measure() {
+      bw = box.clientWidth; bh = box.clientHeight; base = Math.min(bw / W, bh / H);
+      pins.forEach((p) => { p.el.className = 'mk full'; p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; p.st = '-'; });
+      // 最大倍率：放到最近的兩個景點都分得開為止
+      let near: number[] = pins.map((a, i) => Math.min(...pins.map((b, j) => (i === j ? 1e9 : Math.max(Math.hypot(a.x - b.x, a.y - b.y), 0.4)))));
+      near = near.sort((a, b) => a - b);
+      max = pins.length > 1 ? Math.min(60, Math.max(5, 84 / (near[Math.floor(near.length * 0.06)] * base))) : 5;
+    }
+    const sx = (x: number) => (x - cx) * base * k + bw / 2, sy = (y: number) => (y - cy) * base * k + bh / 2;
+    function clamp() {
+      k = Math.min(max, Math.max(1, k));
+      const hw = bw / 2 / base / k, hh = bh / 2 / base / k;
+      cx = hw * 2 >= W ? W / 2 : Math.min(W + 40 - hw, Math.max(hw - 40, cx)); cy = hh * 2 >= H ? H / 2 : Math.min(H + 40 - hh, Math.max(hh - 40, cy));
+    }
+    function draw() {
+      raf = 0; clamp();
+      const s = base * k;
+      svg.setAttribute('viewBox', `${cx - bw / 2 / s} ${cy - bh / 2 / s} ${bw / s} ${bh / s}`);
+      tex.setAttribute('patternTransform', `scale(${1 / s})`);
+      box.classList.toggle('z', k > 1.02);
+      const spots = !hasAreas || k >= SHOW;
+      box.classList.toggle('spots', spots);
+      areas.forEach(({ el, p }) => { el.style.transform = `translate(${sx(p[0])}px,${sy(p[1])}px)`; });
+      const kept: number[][] = [];
+      const order = picked >= 0 ? [pins[picked], ...pins.filter((_, i) => i !== picked)] : pins;
+      for (const p of order) {
+        const x = sx(p.x), y = sy(p.y); let st = '';
+        if (spots && x > -30 && x < bw + 30 && y > -30 && y < bh + 60) {
+          const r = [x - p.w / 2 - 3, y - 24, x + p.w / 2 + 3, y - 22 + p.h];
+          const hit = (z: number[]) => kept.some((q) => z[0] < q[2] && z[2] > q[0] && z[1] < q[3] && z[3] > q[1]), ic = [x - 20, y - 22, x + 20, y + 20];
+          // 先試圖案＋名字，不行就只放圖案，再不行畫小點
+          st = !hit(r) ? 'full' : !hit(ic) ? 'ic' : 'dot';
+          if (st !== 'dot') kept.push(st === 'full' ? r : ic);
+        }
+        if (st !== p.st) { p.el.className = `mk ${st}${p === pins[picked] ? ' pick' : ''}`; p.st = st; p.el.tabIndex = st ? 0 : -1; }
+        if (st) p.el.style.transform = `translate(${x}px,${y}px)`;
+      }
+    }
+    const paint = () => { raf ||= requestAnimationFrame(draw); };
+    function zoomAt(f: number, px: number, py: number) {
+      const s = base * k, wx = cx + (px - bw / 2) / s, wy = cy + (py - bh / 2) / s;
+      k = Math.min(max, Math.max(1, k * f)); const t = base * k; cx = wx - (px - bw / 2) / t; cy = wy - (py - bh / 2) / t; paint();
+    }
+    let anim = 0;
+    function fly(x: number, y: number, z: number, ms = 420) {
+      cancelAnimationFrame(anim); const a = [cx, cy, Math.log(k)], b = [x, y, Math.log(Math.min(max, Math.max(1, z)))], t0 = performance.now();
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 1;
+      const step = (t: number) => { const u = Math.min(1, (t - t0) / ms), e = 1 - (1 - u) ** 3; cx = a[0] + (b[0] - a[0]) * e; cy = a[1] + (b[1] - a[1]) * e; k = Math.exp(a[2] + (b[2] - a[2]) * e); draw(); if (u < 1) anim = requestAnimationFrame(step); };
+      anim = requestAnimationFrame(step);
+    }
+    function pick(i: number, center = false) {
+      picked = i; pins.forEach((p) => { p.st = '-'; });
+      const li = i >= 0 ? document.getElementById(pins[i].el.dataset.k!) : null;
+      if (li) {
+        const c = li.querySelector('.jm-body')!.cloneNode(true) as HTMLElement, x = document.createElement('button');
+        x.type = 'button'; x.className = 'zm-x'; x.setAttribute('aria-label', '關閉'); x.textContent = '×'; x.onclick = () => pick(-1);
+        card.replaceChildren(c, x); card.hidden = false;
+      } else card.hidden = true;
+      if (i >= 0 && center) fly(pins[i].x, pins[i].y + 40 / base / Math.max(k, 3), Math.max(k, 3)); else if (i >= 0 && sy(pins[i].y) > bh * 0.42) { draw(); fly(pins[i].x, pins[i].y + (bh * 0.18) / base / k, k, 300); } else draw();
+    }
+    // 手勢：沒放大時，單指上下滑還是捲網頁；放大後單指拖地圖
+    const pts = new Map<number, [number, number]>(); let moved = false, dist = 0;
+    const at = (e: PointerEvent | WheelEvent | MouseEvent): [number, number] => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const ui = (e: Event) => (e.target as Element).closest('.zm-ctl,.zm-card');
+    box.addEventListener('pointerdown', (e) => { if ((e.target as Element).closest('.zm-card')) return; cancelAnimationFrame(anim); if (!pts.size) moved = false; pts.set(e.pointerId, at(e)); dist = 0; });
+    addEventListener('pointermove', (e) => {
+      const o = pts.get(e.pointerId); if (!o) return; const n = at(e);
+      if (pts.size === 1) {
+        if (!moved && Math.hypot(n[0] - o[0], n[1] - o[1]) < 7) return;
+        moved = true; if (k > 1.02 || e.pointerType === 'mouse') { cx -= (n[0] - o[0]) / base / k; cy -= (n[1] - o[1]) / base / k; paint(); }
+      }
+      pts.set(e.pointerId, n);
+      if (pts.size === 2) {
+        moved = true; const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (dist) zoomAt(d / dist, m[0], m[1]); dist = d; tip.hidden = true;
+      }
+    });
+    const up = (e: PointerEvent) => { pts.delete(e.pointerId); dist = 0; };
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    box.addEventListener('dragstart', (e) => e.preventDefault());
+    box.addEventListener('click', (e) => {
+      if (ui(e)) return;
+      if (moved) { e.preventDefault(); return; }
+      const m = (e.target as Element).closest<HTMLElement>('.mk'); if (!m) { if (picked >= 0) pick(-1); return; }
+      const i = pins.findIndex((p) => p.el === m);
+      if (m.classList.contains('dot')) { e.preventDefault(); fly(pins[i].x, pins[i].y, Math.min(max, k * 2.4)); return; }
+      if (m.dataset.k) { e.preventDefault(); pick(i); }
+    });
+    box.addEventListener('dblclick', (e) => { if (!ui(e)) { const p = at(e); zoomAt(2, p[0], p[1]); } });
+    box.addEventListener('wheel', (e) => { if ((e.target as Element).closest('.zm-card')) return; if (e.deltaY > 0 && k <= 1.001) return; e.preventDefault(); const p = at(e); tip.hidden = true; zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0022)), p[0], p[1]); }, { passive: false });
+    box.querySelector('.zm-ctl')!.addEventListener('click', (e) => { const z = (e.target as HTMLElement).dataset.z; if (!z || moved) return; tip.hidden = true; if (z === 'all') { if (picked >= 0) pick(-1); fly(W / 2, H / 2, 1); } else fly(cx, cy, k * (z === 'in' ? 2 : 0.5), 260); });
+
+    measure(); draw();
+    new ResizeObserver(() => { if (box.clientWidth !== bw || box.clientHeight !== bh) { measure(); draw(); } }).observe(box);
+    document.fonts?.ready.then(() => { measure(); draw(); });
+    const fromHash = () => { const i = pins.findIndex((p) => p.el.dataset.k && '#' + p.el.dataset.k === location.hash); if (i >= 0) { pick(i, true); box.scrollIntoView({ block: 'center' }); } return i >= 0; };
+    addEventListener('hashchange', fromHash);
+    document.querySelectorAll<HTMLElement>('[data-show]').forEach((b) => b.addEventListener('click', () => { const i = pins.findIndex((p) => p.el.dataset.k === b.dataset.show); if (i >= 0) { pick(i, true); box.scrollIntoView({ block: 'center' }); } }));
+    if (!fromHash() && box.dataset.focus) {
+      // 先看整個縣，再拉近到景點最多的地方
+      const f = box.dataset.focus.split(',').map(Number);
+      setTimeout(() => { if (k === 1 && !pts.size) fly((f[0] + f[2]) / 2, (f[1] + f[3]) / 2 + 4, Math.min((bw - 90) / base / Math.max(f[2] - f[0], 30), (bh - 120) / base / Math.max(f[3] - f[1], 30)), 900); }, 900);
+    }
+  });
+</script>

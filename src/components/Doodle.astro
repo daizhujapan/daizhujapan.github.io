@@ -1,0 +1,6 @@
+---
+// 手繪小圖案（scripts/map_icons.py 畫的）
+import { icons } from '../lib/mapdata';
+const { n, s = 56 } = Astro.props as { n: string; s?: number };
+---
+<svg class="doodle" viewBox="-3 -3 106 106" width={s} height={s} aria-hidden="true" set:html={icons[n]} />

@@ -1,0 +1,11 @@
+---
+import { href } from '../lib/site';
+import type { Extra } from '../lib/mapdata';
+const { title, items } = Astro.props as { title: string; items: Extra[] };
+---
+{items.length > 0 && (
+  <section class="jm-extra">
+    <h2>{title}</h2>
+    <ul>{items.map((e) => <li><b>{e.name}</b>{e.a ? <a href={href(`/videos/${e.a[0]}/`)}>{e.a[1]}</a> : <span>{e.title}<small>排隊中，還沒回答</small></span>}</li>)}</ul>
+  </section>
+)}

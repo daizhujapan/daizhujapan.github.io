@@ -1,0 +1,36 @@
+---
+import Base from '../../../layouts/Base.astro';
+import '../../../styles/map.css';
+import Doodle from '../../../components/Doodle.astro';
+import ZoomMap from '../../../components/ZoomMap.astro';
+import MapExtra from '../../../components/MapExtra.astro';
+import POS from '../../../data/map-pos.json';
+import { href } from '../../../lib/site';
+import { regions, tint, type Region } from '../../../lib/mapdata';
+export function getStaticPaths() { return regions.map((r) => ({ params: { region: r.id }, props: { r } })); }
+const { r } = Astro.props as { r: Region };
+// 小分區圖案和地名的位置微調（src/data/map-pos.json）：[圖案 x, y, 大小, 地名 x, y]
+const ADJ = (POS as unknown as Record<string, Record<string, [number, number, number, number, number]>>)[r.id] ?? {};
+const label: Record<string, string> = { '札幌・小樽・登別': '札幌小樽', '旭川・富良野': '旭川富良野', '知床・釧路・帶廣': '知床釧路', '石垣島與八重山': '石垣島', '慶良間群島': '慶良間', '中部與西海岸': '中部', '那霸與南部': '那霸', '淺草・晴空塔': '淺草', '上野・谷根千': '上野', '秋葉原・神田': '秋葉原', '東京車站・銀座': '銀座', '六本木・麻布': '六本木', '台場・豐洲': '台場' };
+const areas = r.areas.map((a) => ({ name: label[a.name] ?? a.name, icon: a.icon, href: href(`/map/${r.id}/${a.id}/`), p: ADJ[a.id] ?? ([a.c[0], a.c[1] - 16, 78, a.c[0], a.c[1] + 54] as [number, number, number, number, number]) }));
+const pins = r.areas.flatMap((a) => a.places.map((p, i) => ({ s: p.s, i: p.i, x: p.u, y: p.v, k: '', href: href(`/map/${r.id}/${a.id}/#p${i + 1}`), o: i })) ).sort((a, b) => a.o - b.o);
+---
+<Base title={`${r.name}地圖`} description={`${r.name}手繪地圖：${r.areas.map((a) => a.name).join('、')}，共 ${r.n} 個景點。${r.say}。`} image={new URL('/og-map.png', Astro.site).href} imageAlt="手繪日本地圖">
+  <nav class="jm-crumb" aria-label="目前位置"><a href={href('/map/')}>全日本</a><span aria-current="page">{r.name}</span></nav>
+  <header class="jm-head"><h1>{r.name}</h1><p>{r.say}。</p></header>
+  <ZoomMap h={r.h} pins={pins} areas={areas} label={`${r.name}地圖，${r.n} 個景點`}>
+    {r.ctx.map((d) => <path class="jm-ctx" d={d} />)}
+    {r.id === 'okinawa' && <path class="jm-frame" d="M16 260Q80 246 176 256 186 330 176 412 90 420 16 412 8 330 16 260ZM12 490Q110 478 216 488 226 560 218 628 110 634 12 628 6 560 12 490ZM506 482Q600 472 690 482 698 556 690 626 600 634 508 626 498 556 506 482Z" />}
+    {r.areas.map((a, i) => (
+      <a href={href(`/map/${r.id}/${a.id}/`)} class="jm-r" tabindex="-1" aria-hidden="true" style={`--f:${tint(r.color, i)}`}><path class="jm-land" d={a.d} /><path class="jm-tex" d={a.d} /></a>
+    ))}
+    {r.id === 'tokyo' && <path class="jm-rail" d="M300 96Q372 34 454 66 486 90 476 160 486 240 512 330 500 420 440 520 372 566 312 520 256 440 262 340 262 200 300 96Z" />}
+  </ZoomMap>
+  {r.id === 'tokyo' && <p class="jm-cap">虛線是 JR 山手線。這張是示意圖，把各區放大畫，實際距離比圖上近。</p>}
+  {r.id === 'okinawa' && <p class="jm-cap">框起來的離島離本島很遠，移到旁邊畫。</p>}
+  <section class="jm-tiles" aria-label="小分區">
+    {r.areas.map((a, i) => <a class="jm-tile" href={href(`/map/${r.id}/${a.id}/`)} style={`--f:${tint(r.color, i)}`}><span class="jm-ic"><Doodle n={a.icon} s={50} /></span><span><b>{a.name}</b><small>{a.places.slice(0, 3).map((p) => p.s).join('、')}{a.n > 3 && <>，<span class="nw">共 {a.n} 個</span></>}</small></span></a>)}
+  </section>
+  <MapExtra title={`整個${r.name}的題目`} items={r.extra} />
+  <nav class="jm-next" aria-label="其他大分區"><h2>換個地方</h2><p>{regions.filter((x) => x !== r).map((x) => <a href={href(`/map/${x.id}/`)}>{x.name}</a>)}</p></nav>
+</Base>
