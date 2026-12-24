@@ -3,8 +3,8 @@
 import { DEFS, sprite, icons } from '../lib/mapdata';
 interface Pin { s: string; i: string; x: number; y: number; href: string; k: string; w: string; off?: string; maybe?: string }
 interface Label { id: string; full: string; n: number; name: string; icon: string; href: string; p: [number, number, number, number, number] }
-interface Props { w?: number; h: number; pins: Pin[]; areas?: Label[]; focus?: number[] | null; label: string; here: string; id: string; up: { href: string; name: string } }
-const { w = 720, h, pins, areas = [], focus = null, label, here, id, up } = Astro.props as Props;
+interface Props { w?: number; h: number; pins: Pin[]; areas?: Label[]; focus?: number[] | null; label: string; here: string; id: string; up: { href: string; name: string }; near?: { n: string; p: [number, number, number][]; j?: 1; href: string }[] }
+const { w = 720, h, pins, areas = [], focus = null, label, here, id, up, near = [] } = Astro.props as Props;
 ---
 <div class="zm" data-w={w} data-h={h} data-focus={focus ? focus.join(',') : undefined} data-areas={areas.length ? '1' : undefined} data-up={up.href} data-id={id} role="group" aria-label={label}>
   <svg class="jm-svg zm-svg" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="xMidYMid meet">
@@ -12,11 +12,12 @@ const { w = 720, h, pins, areas = [], focus = null, label, here, id, up } = Astr
     <slot />
   </svg>
   <svg width="0" height="0" class="sr" aria-hidden="true"><defs set:html={sprite([...pins.map((p) => p.i), ...areas.map((a) => a.icon)])} /></svg>
+  {near.map((a) => a.p.length > 0 && <a class="zm-nb" href={a.href} data-j={a.j} data-p={JSON.stringify(a.p)}><b>{a.n}</b></a>)}
   {areas.map((a) => <a class="zm-area" href={a.href} data-id={a.id} data-full={a.full} data-n={a.n} data-p={a.p.join(',')}><svg aria-hidden="true"><use href={`#i-${a.icon}`} /></svg><b>{a.name}</b></a>)}
   {pins.map((p) => <a class="mk" href={p.href} data-x={p.x} data-y={p.y} data-k={p.k} data-w={p.w} data-name={p.s} data-off={p.off} data-maybe={p.maybe}><svg aria-hidden="true"><use href={`#i-${p.i}`} /></svg><b>{p.s}</b></a>)}
   <a class="zm-up" href={up.href}><i aria-hidden="true"></i><span data-up={up.name} data-here={`${here}全圖`}>{up.name}</span></a>
   <div class="zm-ctl"><button type="button" data-z="in" aria-label="放大">＋</button><button type="button" data-z="out" aria-label="縮小">－</button></div>
-  <p class="zm-tip"><span class="t1">兩指放大，會出現更多景點</span><span class="t2">滾輪放大，按右鍵回上一層</span></p>
+  <p class="zm-tip"><span class="t1">兩指放大縮小，淺綠色的地方也能點</span><span class="t2">滾輪放大縮小，淺綠色的地方也能點</span></p>
   <a class="zm-bar" hidden></a>
   <div class="zm-card" hidden aria-live="polite"></div>
 </div>
@@ -26,13 +27,15 @@ const { w = 720, h, pins, areas = [], focus = null, label, here, id, up } = Astr
     const card = box.querySelector<HTMLElement>('.zm-card')!, tip = box.querySelector<HTMLElement>('.zm-tip')!;
     const areas = [...box.querySelectorAll<HTMLElement>('.zm-area')].map((el) => ({ el, p: el.dataset.p!.split(',').map(Number) }));
     const pins = [...box.querySelectorAll<HTMLElement>('.mk')].map((el) => ({ el, x: +el.dataset.x!, y: +el.dataset.y!, w: 0, h: 0, st: '' }));
+    const nbs = [...box.querySelectorAll<HTMLAnchorElement>('.zm-nb')].map((el) => ({ el, p: JSON.parse(el.dataset.p!) as [number, number, number][], w: 60, on: '' }));
+    const EX = nbs.length ? 260 : 40; // 可以拖出去看隔壁的距離
     const hasAreas = areas.length > 0, SHOW = 1.7; // 大分區圖：放大到 1.7 倍開始出現景點
     const upEl = box.querySelector<HTMLAnchorElement>('.zm-up')!, upTx = upEl.querySelector('span')!, bar = box.querySelector<HTMLAnchorElement>('.zm-bar')!;
     let bw = 0, bh = 0, base = 1, k = 1, cx = W / 2, cy = H / 2, max = 14, picked = -1, raf = 0;
     box.classList.add('on');
 
     function measure() {
-      bw = box.clientWidth; bh = box.clientHeight; base = Math.min(bw / W, bh / H);
+      bw = box.clientWidth; bh = box.clientHeight; nbs.forEach((n) => { n.el.style.display = 'block'; n.w = n.el.offsetWidth; n.el.style.display = ''; n.on = ''; n.el.className = 'zm-nb'; }); base = Math.min(bw / W, bh / H);
       pins.forEach((p) => { p.el.classList.remove('ic', 'dot', 'day-off'); p.el.classList.add('full'); p.w = p.el.offsetWidth; p.h = p.el.offsetHeight; p.st = '-'; });
       // 最大倍率：放到最近的兩個景點都分得開為止
       let near: number[] = pins.map((a, i) => Math.min(...pins.map((b, j) => (i === j ? 1e9 : Math.max(Math.hypot(a.x - b.x, a.y - b.y), 0.4)))));
@@ -43,7 +46,7 @@ const { w = 720, h, pins, areas = [], focus = null, label, here, id, up } = Astr
     function clamp() {
       k = Math.min(max, Math.max(1, k));
       const hw = bw / 2 / base / k, hh = bh / 2 / base / k;
-      cx = hw * 2 >= W ? W / 2 : Math.min(W + 40 - hw, Math.max(hw - 40, cx)); cy = hh * 2 >= H ? H / 2 : Math.min(H + 40 - hh, Math.max(hh - 40, cy));
+      cx = Math.min(Math.max(W / 2, W + EX - hw), Math.max(Math.min(W / 2, hw - EX), cx)); cy = Math.min(Math.max(H / 2, H + EX - hh), Math.max(Math.min(H / 2, hh - EX), cy));
     }
     // 畫面中間是哪個小分區（取景點最多的那區）
     function at0() {
@@ -77,6 +80,27 @@ const { w = 720, h, pins, areas = [], focus = null, label, here, id, up } = Astr
         }
         if (st !== p.st) { p.el.classList.remove('full', 'ic', 'dot', 'pick'); if (st) p.el.classList.add(st); p.el.classList.toggle('pick', p === pins[picked]); p.st = st; p.el.tabIndex = st ? 0 : -1; }
         if (st) p.el.style.transform = `translate(${x}px,${y}px)`;
+      }
+      if (nbs.length) neighbors(kept, spots);
+    }
+    // 隔壁的縣名：放在看得到的那一塊裡最寬的地方；整塊在畫面外的，貼在左右邊緣
+    function neighbors(kept: number[][], spots: boolean) {
+      const s = base * k, used = [...kept, [0, 0, 190, 64], [bw - 66, 0, bw, 122], [0, bh - 62, 300, bh]];
+      if (!spots) areas.forEach(({ el, p }) => { const x = sx(p[0]), y = sy(p[1]), w = el.offsetWidth / 2; used.push([x - w, y - 24, x + w, y + 46]); });
+      const free = (z: number[]) => !used.some((q) => z[0] < q[2] && z[2] > q[0] && z[1] < q[3] && z[3] > q[1]);
+      const put = (n: (typeof nbs)[number], x: number, y: number, on: string) => { const w = n.w / 2 + (on === 'in' ? 0 : 12); used.push([x - w - 4, y - 24, x + w + 4, y + 24]); n.el.style.transform = `translate(${x}px,${y}px)`; set(n, on); };
+      const set = (n: (typeof nbs)[number], on: string) => { if (n.on !== on) { n.on = on; n.el.className = `zm-nb ${on}`; } };
+      const rest: typeof nbs = [];
+      for (const n of nbs) {
+        const w = n.w / 2, c = n.p.map(([x, y, r]) => { const a = sx(x), b = sy(y); return { a, b, v: Math.min(r * s, 60, a - w + 20, bw - a - w + 20, b, bh - b) }; }).filter((z) => z.v > 13 && z.a > w + 2 && z.a < bw - w - 2 && z.b > 24 && z.b < bh - 24).sort((x, y) => y.v - x.v);
+        const g = c.find((z) => free([z.a - w - 4, z.b - 22, z.a + w + 4, z.b + 22])); if (g) put(n, g.a, g.b, 'in'); else rest.push(n);
+      }
+      const side = { l: 0, r: 0 };
+      for (const n of rest) {
+        const q = k > 1.02 || !n.el.dataset.j ? [] : n.p.map(([x, y]) => [sx(x), sy(y)]).filter((z) => z[0] < 20 || z[0] > bw - 20).sort((a, b) => Math.hypot(a[0] - bw / 2, a[1] - bh / 2) - Math.hypot(b[0] - bw / 2, b[1] - bh / 2)), w = n.w / 2 + 12;
+        const g = q.map((z) => ({ at: z[0] < 20 ? 'l' : 'r', x: z[0] < 20 ? w + 6 : bw - w - 6, y: Math.min(bh - 90, Math.max(92, z[1])) }) as const).find((z) => side[z.at] < 3 && free([z.x - w, z.y - 24, z.x + w, z.y + 24]));
+        if (g) { side[g.at]++; put(n, g.x, g.y, `ed ${g.at}`); continue; }
+        set(n, '');
       }
     }
     const paint = () => { raf ||= requestAnimationFrame(draw); };
@@ -132,7 +156,7 @@ const { w = 720, h, pins, areas = [], focus = null, label, here, id, up } = Astr
       const o = pts.get(e.pointerId); if (!o) return; const n = at(e);
       if (pts.size === 1) {
         if (!moved && Math.hypot(n[0] - o[0], n[1] - o[1]) < 7) return;
-        moved = true; if (k > 1.02 || e.pointerType === 'mouse') { cx -= (n[0] - o[0]) / base / k; cy -= (n[1] - o[1]) / base / k; paint(); }
+        moved = true; if (k > 1.02 || e.pointerType === 'mouse') { cx -= (n[0] - o[0]) / base / k; cy -= (n[1] - o[1]) / base / k; paint(); } else if (nbs.length) { cx -= (n[0] - o[0]) / base / k; paint(); } // 手機沒放大時，左右拖可以看隔壁
       }
       pts.set(e.pointerId, n);
       if (pts.size === 2) {
@@ -146,6 +170,8 @@ const { w = 720, h, pins, areas = [], focus = null, label, here, id, up } = Astr
     box.addEventListener('click', (e) => {
       if (ui(e)) return;
       if (moved) { e.preventDefault(); return; }
+      const nb = (e.target as Element).closest('.zm-nb,.jm-nb');
+      if (nb) { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); leave(nb.getAttribute('href')!, false); return; }
       const ar = (e.target as Element).closest<HTMLElement>('.zm-area,.jm-r');
       if (ar && ar.dataset.id === 'tokyo' && door) return;
       if (ar && !e.ctrlKey && !e.metaKey) { e.preventDefault(); if (k < SHOW) { history.pushState({ a: 1 }, '', '#' + ar.dataset.id); goArea(ar.dataset.id!); } else if (picked >= 0) pick(-1); return; }
@@ -155,9 +181,10 @@ const { w = 720, h, pins, areas = [], focus = null, label, here, id, up } = Astr
       if (e.ctrlKey || e.metaKey) return; e.preventDefault(); pick(i);
     });
     box.addEventListener('dblclick', (e) => { if (!ui(e)) { const p = at(e); zoomAt(2, p[0], p[1]); } });
-    box.addEventListener('wheel', (e) => { if ((e.target as Element).closest('.zm-card')) return; const now = Date.now(), fresh = now - lastW > 220, idle = now - Math.max(used, from ? t0 : 0) > 2500; lastW = now;
+    let outside = 0; addEventListener('wheel', (e) => { if (!box.contains(e.target as Node)) outside = Date.now(); }, { passive: true, capture: true });
+    box.addEventListener('wheel', (e) => { if ((e.target as Element).closest('.zm-card')) return; const now = Date.now(), fresh = now - lastW > 220, page = now - outside < 400; if (page) { outside = now; return; } lastW = now; // 頁面捲到一半滑過地圖，讓它繼續捲
       if (fresh) { armed = true; gk = k; over = 1; }
-      if (e.deltaY > 0 && k <= 1.001 && idle) return; e.preventDefault(); if (!armed) return; const p = at(e); tip.hidden = true; zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0022)), p[0], p[1]); }, { passive: false });
+      e.preventDefault(); if (!armed) return; const p = at(e); tip.hidden = true; zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0022)), p[0], p[1]); }, { passive: false });
     box.querySelector('.zm-ctl')!.addEventListener('click', (e) => { const z = (e.target as HTMLElement).dataset.z; if (!z || moved) return; tip.hidden = true; if (z === 'out' && k <= 1.02) { leave(box.dataset.up!, true); return; } used = Date.now(); fly(cx, cy, k * (z === 'in' ? 2 : 0.5), 260); if (z === 'in' && k * 2 > 2.2) setTimeout(dive, 300); });
 
     // 大分區圖：點小分區就在同一張圖上拉近；返回、右鍵、左上角按鈕都回到全圖

@@ -138,3 +138,15 @@
 .zm.go-out .zm-svg { scale: .8; opacity: .4; } .zm.go-in .zm-svg { scale: 1.3; opacity: .4; }
 .zm.go-out .mk, .zm.go-in .mk, .zm.go-out .zm-area, .zm.go-in .zm-area { opacity: 0; }
 .jm-japan { touch-action: pan-y; transform-origin: var(--ox, 50%) var(--oy, 50%); scale: var(--z, 1); transition: scale .12s; }
+
+.jm-stay { margin-top: 36px; } .jm-stay h2 { font-size: 1.3rem; font-weight: 800; } .jm-stay p { margin: 8px 0 0; }
+
+/* 隔壁的縣 */
+.jm-nb { cursor: pointer; } .jm-nb:hover .jm-ctx { fill: #f6e7b8; }
+.zm-nb { position: absolute; left: 0; top: 0; display: none; width: max-content; min-height: 44px; translate: -50% -50%; color: #2f5d50; text-decoration: none; will-change: transform; -webkit-tap-highlight-color: transparent; }
+.zm-nb.in, .zm-nb.ed { display: flex; align-items: center; }
+.zm-nb b { padding: 0 6px; font-family: var(--head); font-size: 16px; font-weight: 800; paint-order: stroke; -webkit-text-stroke: 4px #fff; }
+.zm-nb:hover b { color: #1c62c4; }
+.zm-nb.ed { gap: 2px; padding: 0 8px; min-height: 44px; border: 2px solid #2f5d50; border-radius: 10px; background: #fff; }
+.zm-nb.ed::before { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 3px 0 0 3px; transform: rotate(-45deg); } .zm-nb.ed.r { flex-direction: row-reverse; } .zm-nb.ed.r::before { transform: rotate(135deg); }
+.zm.go-out .zm-nb, .zm.go-in .zm-nb { opacity: 0; }

@@ -32,8 +32,8 @@ const art = (l: [string, string, number?]) => { const x = bySlug[l[0]], s = l[2]
     <div class="jm-side">
       <header class="jm-head jm-head-i"><Doodle n={a.icon} s={70} /><div><h1>{a.name}</h1><p>{a.n} 個景點，點圖案看介紹。</p></div></header>
       {a.places.some((p) => p.t) && <DayFilter items=".jm-list li" />}
-      <ZoomMap h={a.h} pins={pins} focus={a.focus} here={a.name} up={{ href: href(`/map/${r.id}/`), name: `${r.name}全圖` }} id={a.id} label={`${a.name}地圖，${a.n} 個景點`}>
-        {a.near.map((d) => <path class="jm-ctx" d={d} />)}
+      <ZoomMap h={a.h} pins={pins} focus={a.focus} here={a.name} up={{ href: href(`/map/${r.id}/`), name: `${r.name}全圖` }} near={a.near.map((d) => ({ n: d.n, p: d.p, j: d.j, href: href(`/map/${d.u}`) }))} id={a.id} label={`${a.name}地圖，${a.n} 個景點`}>
+        {a.near.map((d) => <a class="jm-nb" href={href(`/map/${d.u}`)} tabindex="-1" aria-hidden="true"><path class="jm-ctx" d={d.d} /></a>)}
         <path class="jm-land" d={a.map} /><path class="jm-tex" d={a.map} />
       </ZoomMap>
     </div>

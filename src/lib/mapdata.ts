@@ -1,9 +1,11 @@
 import raw from '../data/map.json';
 /** x,y：小分區圖上的位置；u,v：大分區圖上的位置；a：講到這裡的文章 [slug, 短名, 第幾段] */
 export interface Place { id: string; m: number; lat: number; lng: number; name: string; s: string; i: string; ja?: string; x: number; y: number; u: number; v: number; t?: number; adult?: string; d3?: string; a?: [string, string, number?][]; q?: [string, string][] }
+/** 隔壁的縣或小分區：d 外形、n 名字、u 網址（/map/ 後面）、p 可以放名字的位置 [x, y, 離邊界多遠]、j 緊鄰 */
+export interface Near { d: string; n: string; u: string; p: [number, number, number][]; j?: 1 }
 export interface Extra { name: string; id: string; title: string; a: [string, string] | null }
-export interface Area { id: string; name: string; icon: string; d: string; c: [number, number]; n: number; h: number; map: string; near: string[]; focus: [number, number, number, number] | null; extra: Extra[]; places: Place[] }
-export interface Region { id: string; name: string; icon: string; color: string; say: string; h: number; ctx: string[]; extra: Extra[]; areas: Area[]; n: number; tokyo: { d: string; c: [number, number] } | null }
+export interface Area { id: string; name: string; icon: string; d: string; c: [number, number]; n: number; h: number; map: string; near: Near[]; focus: [number, number, number, number] | null; extra: Extra[]; places: Place[] }
+export interface Region { id: string; name: string; icon: string; color: string; say: string; h: number; ctx: Near[]; extra: Extra[]; areas: Area[]; n: number; tokyo: { d: string; c: [number, number] } | null }
 export const map = raw as unknown as { regions: Region[]; japan: { w: number; h: number; shapes: Record<string, string> }; icons: Record<string, string> };
 export const { regions, icons, japan } = map;
 export const total = regions.reduce((n, r) => n + r.n, 0);

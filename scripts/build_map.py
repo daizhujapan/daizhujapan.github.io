@@ -101,6 +101,21 @@ def chubby(g,r=5,gap=1.6,amin=60):
     return big(unary_union(ps)) if ps else MultiPolygon([])
 def fit(g,W,H,pad): a,b,c,d=g.bounds; s=min((W-2*pad)/(c-a),(H-2*pad)/(d-b)); w,h=(c-a)*s+2*pad,(d-b)*s+2*pad; return s,(pad-a*s+(W-w)/2),(pad-b*s),h
 T=lambda g,m:affinity.affine_transform(g,[m[0],0,0,m[0],m[1],m[2]])
+# 隔壁的縣：淺綠色、標縣名、點了過去。p＝可以放名字的位置 [x, y, 離邊界多遠]
+P2={a[1]:(r,a[0]) for r in AREA for a in AREA[r] if r not in('tokyo','okinawa','hokkaido')}
+def nburl(n,area): return {'東京':'tokyo/','北海道':'hokkaido/','沖繩':'okinawa/'}.get(n) or (f'{P2[n][0]}/{P2[n][1]}/' if area else f'{P2[n][0]}/#{P2[n][1]}')
+def nbr(g,d,n,u,H,me=None):
+    z=g.intersection(box(-820,-520,W+820,H+520)); o=[]
+    if not z.is_empty:
+        e=g.boundary; a,b,c,k=z.bounds; st=max(16,math.sqrt((c-a)*(k-b))/26); q=[]
+        for i in range(int((c-a)/st)+1):
+            for j in range(int((k-b)/st)+1):
+                t=Point(a+(i+.5)*st,b+(j+.5)*st)
+                if z.contains(t): q.append((e.distance(t),t.x,t.y))
+        # 畫面裡和畫面外都要有位置可以放
+        for w in sorted(q,reverse=True):
+            if w[0]>9 and all(math.hypot(w[1]-v[0],w[2]-v[1])>95 for v in o) and len(o)<22: o.append([round(w[1]),round(w[2]),round(w[0])])
+    return dict(d=d,n=n,u=u,p=o,**({'j':1} if me is None or g.distance(me)<14 else {}))
 # ── 景點 ────────────────────────────────────────────
 spots=J('src/data/spots.json'); t100=J('src/data/tokyo100.json')+J('src/data/kanto.json')+J('src/data/rest.json'); # 東京 100 是 1–100，關東 201 起，其他地方 301 起
 art={a['q']:a for a in J('src/data/articles.json') if a['q']}
@@ -226,13 +241,17 @@ out['japan']={'w':W,'h':round(H0),'shapes':{r:path(T(g,m),11,2) for r,g in jp.it
 oi=affinity.scale(blob((95,60,17,44,38),(62,96,8,6,0),(30,128,12,7,20),(12,140,7,5,0)),1.15,1.15,origin=(0,0)); out['japan']['shapes']['okinawa']=path(affinity.translate(oi,14,0),11,1.6)
 out['japan']['c']={r:[round(v) for v in (lambda c:(c.x,c.y))(T(big(g,1),m).representative_point())] for r,g in jp.items()}
 for r,name,ic,col,say in REG:
-    ids=[a[0] for a in AREA[r]]; used.add(ic)
+    ids=[a[0] for a in AREA[r]]; NM={a[0]:a[1].split('・')[0] for a in AREA[r]}; used.add(ic)
     if r in('tokyo','okinawa'): G={i:P[r,i] for i in ids}; m=(1,0,0); H=626 if r=='tokyo' else 640
     else:
         G={i:P[r,i] for i in ids}
         core=unary_union([big(g,1) for g in G.values()]) if r=='kyushu' else unary_union([big(g,4,130) if i not in('kagoshima','niigata','nagasaki','shimane') else big(g,3,300) for i,g in G.items()]); m=fit(core,W,860,24); H=m[3]
-    view=box(-2200,-700,W+2200,H+900)
-    ctx=[] if r in('tokyo','okinawa') else [path(chubby(T(PREF[n],m).intersection(view),9,2.5,600),36,2.8) for n in PREF if n not in [a[1] for a in AREA[r]] and not (r=='kanto' and n=='東京') and not (r=='hokkaido' and n=='北海道') and T(PREF[n],m).intersects(view) and T(PREF[n],m).intersection(view).area>300]
+    view=box(-1000,-600,W+1000,H+600)
+    ctx=[] if r in('tokyo','okinawa') else [nbr(T(PREF[n],m),path(chubby(T(PREF[n],m).intersection(view),9,2.5,600),36,2.8),n,nburl(n,0),H,T(REGG[r],m)) for n in PREF if n not in [a[1] for a in AREA[r]] and not (r=='kanto' and n=='東京') and not (r=='hokkaido' and n=='北海道') and T(PREF[n],m).intersects(view) and T(PREF[n],m).intersection(view).area>300]
+    if r=='tokyo': # 示意圖四周的縣，也是示意
+        sea=Polygon([(530,470),(560,574),(700,574),(730,420),(790,430),(900,700),(820,1400),(420,1400),(440,625),(505,566)]); solid=unary_union([land,P['tokyo','odaiba']]).buffer(5)
+        for n,q in (('山梨',[(6,150),(-900,40),(-900,760),(60,500)]),('埼玉',[(6,150),(-900,40),(-900,-600),(1620,-600),(1620,-160),(716,140),(400,60)]),('千葉',[(700,140),(1620,-160),(1620,1400),(700,1400),(690,420)]),('神奈川',[(60,500),(-900,760),(-900,1400),(700,1400),(520,480),(300,560)])):
+            g=big(Polygon(q).buffer(0).difference(solid).difference(sea),1); ctx.append(nbr(g,path(chubby(g,9,2.5,600),36,2.8),n,nburl(n,0),H))
     R=dict(id=r,tokyo=(lambda g:dict(d=path(chubby(g,9,2.6,90),14,2.4),c=[round(v) for v in (lambda c:(c.x,c.y))(big(g,1).representative_point())]))(T(big(PREF['東京'],1),m)) if r=='kanto' else None,name=name,icon=ic,color=col,say=say,h=round(H),ctx=ctx,extra=extra[r,''],areas=[])
     for i,an,aic in AREA[r]:
         used.add(aic); g=T(G[i],m).intersection(view) if r not in('okinawa',) else G[i]
@@ -248,12 +267,12 @@ for r,name,ic,col,say in REG:
                 bx=big(base,1).buffer(-55); bx=bx if not bx.is_empty else base; a,b,cc,d=bx.bounds; s=min((cc-a)/max(x1-x0,.5),(d-b)/max(y1-y0,.5))
                 pts=[((a+cc)/2+(pr(p['lng'],p['lat'])[0]-(x0+x1)/2)*s,(b+d)/2+(pr(p['lng'],p['lat'])[1]-(y0+y1)/2)*s) for p in ps]
             else: pts=[]
-            nb=[path(chubby(T(G[o],mm).intersection(box(-2200,-700,W+2200,hh+900)),12,3,400),30,2.6) for o in ids if o!=i and T(G[o],mm).intersects(box(-2200,-700,W+2200,hh+900))] if not(r=='okinawa' and i in('kerama','miyako','yaeyama')) else []
+            nb=[nbr(T(G[o],mm),path(chubby(T(G[o],mm).intersection(box(-2200,-700,W+2200,hh+900)),12,3,400),30,2.6),NM[o],f'{r}/{o}/',hh,base) for o in ids if o!=i and T(G[o],mm).intersects(box(-2200,-700,W+2200,hh+900))] if not(r=='okinawa' and i in('kerama','miyako','yaeyama')) else []
         else:
             g1=unary_union([q for q in big(g0).geoms if q.area>max(25,g0.area*.004) or any(q.buffer(3).contains(Point(pr(p['lng'],p['lat']))) for p in ps)]); 
             if i=='kagoshima': g1=g1.intersection(box(-9999,-9999,9999,pr(0,30.1)[1]))
             mm=fit(g1,W,780,44); base=T(g1,mm); hh=mm[3]; pts=[(lambda q:(q[0]*mm[0]+mm[1],q[1]*mm[0]+mm[2]))(pr(p['lng'],p['lat'])) for p in ps]
-            vb=box(-2200,-700,W+2200,hh+900); nb=[path(chubby(T(PREF[n],mm).intersection(vb),12,3,1500),44,3) for n in PREF if n!=an and T(PREF[n],mm).intersects(vb)] if r!='hokkaido' else [path(chubby(T(P['hokkaido',o],mm).intersection(vb),12,3,1500),44,3) for o in ids if o!=i and T(P['hokkaido',o],mm).intersects(vb)]
+            vb=box(-2200,-700,W+2200,hh+900); nb=[nbr(T(PREF[n],mm),path(chubby(T(PREF[n],mm).intersection(vb),12,3,1500),44,3),n,nburl(n,1),hh,base) for n in PREF if n!=an and T(PREF[n],mm).intersects(vb)] if r!='hokkaido' else [nbr(T(P['hokkaido',o],mm),path(chubby(T(P['hokkaido',o],mm).intersection(vb),12,3,1500),44,3),NM[o],f'{r}/{o}/',hh,base) for o in ids if o!=i and T(P['hokkaido',o],mm).intersects(vb)]
         n=len(ps); pts=[(min(max(x,6),W-6),min(max(y,6),hh-6)) for x,y in pts]
         # 一開始要拉近看的範圍：景點最密的那一塊
         focus=None; mn=5 if r in('tokyo','okinawa') else 9
