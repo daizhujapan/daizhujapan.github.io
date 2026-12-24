@@ -20,13 +20,13 @@ const gs = [...new Set(jp.map((a) => a.g))].map((g) => [g, jp.filter((a) => a.g 
     <label>日本機場<select class="field" id="fl-j">{gs.map(([g, l]) => <optgroup label={g}>{l.map((a) => <option value={a.c}>{a.n}</option>)}</optgroup>)}</select></label>
   </form>
   <div id="fl-out" class="fl-two" aria-live="polite"></div>
-  <p class="fl-go"><a class="btn btn-ink" href={href('/plan/')}>選航班排行程</a></p>
+  <p class="fl-go"><a id="fl-buy" class="btn btn-line" target="_blank" rel="sponsored noopener" hidden>到 Trip.com 看機票價格</a> <a class="btn btn-ink" href={href('/plan/')}>選航班排行程</a></p>
 
   <section class="sec" aria-labelledby="fl-all">
     <div class="sec-head"><h2 id="fl-all">哪個機場有直飛</h2><p>{wd(t.d)}到 {wd(last)}之間有飛的航空公司。點機場名字，上面就會換成那條航線。</p></div>
     {gs.map(([g, l]) => <><h3 class="fl-g">{g}</h3><ul class="fl-l">{l.map((a) => <li><a href="#fl" data-to={a.c} data-from={a.l[0].k}>{a.n}</a>{a.l.map((x) => <p><b>{x.n}</b>{x.air.join('、')}</p>)}</li>)}</ul></>)}
   </section>
-  <div class="notice"><p>資料來源：交通部 TDX 運輸資料流通服務「國際線定期航班」，{t.d.replaceAll('-', '/')} 整理，只列實際執飛的班號。航空公司會改班表，也有些航線還沒公布到最後，訂票和出發前請看航空公司官網。</p></div>
+  <div class="notice"><p>資料來源：交通部 TDX 運輸資料流通服務「國際線定期航班」，{t.d.replaceAll('-', '/')} 整理，只列實際執飛的班號。航空公司會改班表，也有些航線還沒公布到最後，訂票和出發前請看航空公司官網。</p><p>「到 Trip.com 看機票價格」是推廣連結，你透過它訂票，我們會有分潤。日期要在 Trip.com 上自己選。</p></div>
 </Base>
 
 <style is:global>
@@ -35,7 +35,7 @@ const gs = [...new Set(jp.map((a) => a.g))].map((g) => [g, jp.filter((a) => a.g 
   .fl-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; margin-top: 28px; }
   .fl-two h2 { font-size: 1.3rem; font-weight: 800; } .fl-two ul { list-style: none; margin: 10px 0 0; padding: 0; }
   .fl-two li { display: grid; grid-template-columns: 7.2em minmax(0, 1fr); gap: 0 12px; padding: 12px 0; border-top: 2px solid var(--line); } .fl-two li b { font-size: 1.1rem; } .fl-two li small { display: block; font-size: 1rem; color: var(--muted); } .fl-two li p { margin: 0; align-self: center; font-variant-numeric: tabular-nums; }
-  .fl-go { margin: 28px 0 0; }
+  .fl-go { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; } .fl-go [hidden] { display: none; }
   .fl-g { margin: 28px 0 0; font-size: 1.2rem; font-weight: 800; }
   .fl-l { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; } .fl-l li { padding: 8px 0 12px; border-top: 2px solid var(--line); } .fl-l a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: 1.1rem; }
   .fl-l p { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 8px; margin: 2px 0 0; line-height: 1.6; } .fl-l p b { color: var(--muted); }
@@ -43,6 +43,7 @@ const gs = [...new Set(jp.map((a) => a.g))].map((g) => [g, jp.filter((a) => a.g 
 </style>
 <script>
   import { fly, near, wd, shift, type Table, type Flight } from '../lib/flights';
+  import { air } from '../lib/trip';
   const $ = <T extends HTMLElement>(i: string) => document.getElementById(i) as T, d = $<HTMLInputElement>('fl-d'), t = $<HTMLSelectElement>('fl-t'), j = $<HTMLSelectElement>('fl-j');
   const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const el = (k: string, x = '') => { const n = document.createElement(k); n.textContent = x; return n; };
@@ -54,7 +55,7 @@ const gs = [...new Set(jp.map((a) => a.g))].map((g) => [g, jp.filter((a) => a.g 
       if (!l.length) { const z = near(T, a, b, d.value); s.append(el('p', !z.day ? '這條航線沒有直飛。' : d.value > z.last! ? `班表目前只公布到 ${wd(z.last!)}。` : `這天沒有飛，最近有飛的是 ${wd(z.day)}。`)); return s; }
       const u = el('ul'); l.forEach((f: Flight) => { const li = el('li'), n = el('div'); n.append(el('b', f.no), el('small', f.air)); li.append(n, el('p', `${f.dep} 飛，${f.next ? '隔天 ' : ''}${f.arr} 到`)); u.append(li); }); s.append(u); return s;
     }
-    const go = () => { if (!d.value) return; $('fl-out').replaceChildren(side(t.value, j.value, name(t), name(j)), side(j.value, t.value, name(j), name(t))); };
+    const go = () => { if (!d.value) return; $('fl-out').replaceChildren(side(t.value, j.value, name(t), name(j)), side(j.value, t.value, name(j), name(t))); const b = $<HTMLAnchorElement>('fl-buy'), u = air(t.value, j.value); b.hidden = !u; if (u) { b.href = u; b.textContent = `到 Trip.com 看${name(t)}－${name(j)}來回票價`; } };
     d.onchange = t.onchange = j.onchange = go; go();
     document.querySelectorAll<HTMLElement>('[data-to]').forEach((a) => a.addEventListener('click', () => { j.value = a.dataset.to!; if (!fly(T, t.value, j.value, d.value).length && !near(T, t.value, j.value, d.value).day) t.value = a.dataset.from!; go(); }));
   });

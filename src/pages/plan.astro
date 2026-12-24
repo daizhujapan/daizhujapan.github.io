@@ -50,7 +50,8 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
     <div class="notice pl-note">
       <p>移動時間是用兩地距離估的，只能抓個大概：大眾運輸含走到車站和等車，包車含上下車和市區塞車。出發前請按「查路線」看實際時間。</p>
       <p>住宿用車站當中心點，飯店離車站遠的話要再加時間。入境和領行李抓 1 小時 15 分，回程抓起飛前 2 小時半到機場。大眾運輸版會先回飯店放行李、拿行李，包車版行李放車上。城市之間照常見的新幹線、特急或巴士抓時間，再加 45 分鐘進站和等車。</p>
-      <p>這裡只幫你挑住哪一區，不推薦個別飯店。房價和空房每天都在變，按「看訂房網站」查最準。</p>
+      <p>這裡只幫你挑住哪一區，不推薦個別飯店。房價和空房每天都在變，按連結查最準。</p>
+      <p>Trip.com 是推廣連結，你透過它訂機票或飯店，我們會有分潤；日期要在 Trip.com 上自己選。Booking.com 不是推廣連結，會自動帶入日期。</p>
       <p>航班時間來自<a href={href('/flights/')}>交通部的定期航班資料</a>，2026 年 12 月 24 日整理。航空公司會改班表，訂票和出發前請看航空公司官網。</p>
       <p>包車一天的時數和超時費，各家車行不一樣，訂車前先問清楚。</p>
       <p>停留時間是預設值，可以自己改。寫「營業時間還沒查到」的，去之前請先確認。國定假日和年末年初，公休常常會變。</p>
@@ -127,6 +128,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   import { getWant, setWant } from '../lib/want';
   import { plan, run, pick, from, to, wdOf, hm, dur, order, AIRS, type Spot, type Opt, type Pt, type Leg, type Node as Base } from '../lib/plan';
   import { AREAS, GROUPS, book } from '../lib/stay';
+  import { hotel, air } from '../lib/trip';
   import { fly, near, shift, wd, say as fsay, TW, type Table } from '../lib/flights';
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const W = '一二三四五六日', C = ['#c8321f', '#1c62c4', '#0a7a5c', '#a85d00', '#5f45b5', '#b72e78', '#07748a', '#7a5a2b'];
@@ -189,10 +191,12 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   }
   const ymd = (o: Opt, d: number) => { if (!o.date) return ''; const x = new Date(o.date.getFullYear(), o.date.getMonth(), o.date.getDate() + d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
   const ext = (t: string, u: string) => { const a = el('a', '', t) as HTMLAnchorElement; a.href = u; a.target = '_blank'; a.rel = 'noopener'; return a; };
-  /** 結果上面的住宿清單 */
+  const ad = (t: string, u: string) => { const a = ext(t, u); a.rel = 'sponsored noopener'; return a; };
+  /** 結果上面的機票和住宿清單 */
   function beds(o: Opt) {
-    const box = $('pl-beds'), N = R.length - 1, l = multi() ? segs(H) : H[0] && N > 0 ? [{ k: H[0], n: N }] : []; box.hidden = !l.length; let d = 0;
-    const ul = el('ul'); l.forEach((x) => { const li = el('li'), a = area(x.k)!; li.append(el('b', '', a.n), el('span', '', `${x.n} 晚`), el('span', 'pl-soft', o.date ? `${dayName(d, o)}入住，${dayName(d + x.n, o)}退房` : ''), ext('看訂房網站', book(a, ymd(o, d), ymd(o, d + x.n)))); d += x.n; ul.append(li); }); box.replaceChildren(el('h3', '', '住宿'), ul);
+    const box = $('pl-beds'), N = R.length - 1, l = multi() ? segs(H) : H[0] && N > 0 ? [{ k: H[0], n: N }] : [], fare = o.inn && o.out === o.inn ? air(tw.value, o.inn.k) : undefined; box.hidden = !l.length && !fare; let d = 0;
+    const ul = el('ul'); if (fare) { const li = el('li'); li.append(el('b', '', `${TW.find((x) => x[0] === tw.value)![1]}－${o.inn!.n}`), el('span', '', '來回機票'), ad('看 Trip.com 票價', fare)); ul.append(li); }
+    l.forEach((x) => { const li = el('li'), a = area(x.k)!; li.append(el('b', '', a.n), el('span', '', `${x.n} 晚`), el('span', 'pl-soft', o.date ? `${dayName(d, o)}入住，${dayName(d + x.n, o)}退房` : ''), ad('看 Trip.com', hotel(x.k)!), ext('看 Booking.com', book(a, ymd(o, d), ymd(o, d + x.n)))); d += x.n; ul.append(li); }); box.replaceChildren(el('h3', '', fare ? (l.length ? '機票和住宿' : '機票') : '住宿'), ul);
   }
   /** 航班選單：照日期、機場列出直飛班次，選了就帶入時間 */
   function flights() {
