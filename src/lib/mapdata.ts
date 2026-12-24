@@ -1,9 +1,9 @@
 import raw from '../data/map.json';
 /** x,y：小分區圖上的位置；u,v：大分區圖上的位置；a：講到這裡的文章 [slug, 短名, 第幾段] */
-export interface Place { name: string; s: string; i: string; ja?: string; x: number; y: number; u: number; v: number; t?: number; adult?: string; d3?: string; a?: [string, string, number?][]; q?: [string, string][] }
+export interface Place { id: string; m: number; lat: number; lng: number; name: string; s: string; i: string; ja?: string; x: number; y: number; u: number; v: number; t?: number; adult?: string; d3?: string; a?: [string, string, number?][]; q?: [string, string][] }
 export interface Extra { name: string; id: string; title: string; a: [string, string] | null }
 export interface Area { id: string; name: string; icon: string; d: string; c: [number, number]; n: number; h: number; map: string; near: string[]; focus: [number, number, number, number] | null; extra: Extra[]; places: Place[] }
-export interface Region { id: string; name: string; icon: string; color: string; say: string; h: number; ctx: string[]; extra: Extra[]; areas: Area[]; n: number }
+export interface Region { id: string; name: string; icon: string; color: string; say: string; h: number; ctx: string[]; extra: Extra[]; areas: Area[]; n: number; tokyo: { d: string; c: [number, number] } | null }
 export const map = raw as unknown as { regions: Region[]; japan: { w: number; h: number; shapes: Record<string, string> }; icons: Record<string, string> };
 export const { regions, icons, japan } = map;
 export const total = regions.reduce((n, r) => n + r.n, 0);

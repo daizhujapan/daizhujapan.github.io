@@ -1,0 +1,65 @@
+---
+// 選星期幾：那天公休的景點會藏起來。items＝要篩的元素，用 data-off（0＝週一）、data-name、data-maybe
+const { items } = Astro.props as { items: string };
+const D = '一二三四五六日';
+---
+<div class="df" data-items={items}>
+  <p class="df-t" id="df-t">哪一天去？公休的先藏起來</p>
+  <div class="df-b" role="group" aria-labelledby="df-t">
+    <button type="button" data-d="" aria-pressed="true">不限</button>
+    {[...D].map((d, i) => <button type="button" data-d={i} aria-pressed="false" aria-label={`星期${d}`}>{d}</button>)}
+  </div>
+  <div class="df-m" aria-live="polite" hidden></div>
+</div>
+<script>
+  const D = '一二三四五六日', box = document.querySelector<HTMLElement>('.df')!, msg = box.querySelector<HTMLElement>('.df-m')!, btns = [...box.querySelectorAll('button')];
+  const els = [...document.querySelectorAll<HTMLElement>(box.dataset.items!)];
+  const today = (new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo' })).getDay() + 6) % 7;
+  btns[today + 1].classList.add('today');
+  const p = (t: string) => Object.assign(document.createElement('p'), { textContent: t });
+  function set(d: string) {
+    btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.d === d)));
+    const off: string[] = [], maybe: string[] = []; let unk = 0;
+    els.forEach((e) => {
+      const o = d !== '' && !!e.dataset.off?.split(',').includes(d); e.classList.toggle('day-off', o);
+      if (o) off.push(e.dataset.name!);
+      if (d !== '' && e.dataset.off === undefined) unk++;
+      const m = d !== '' && e.dataset.maybe ? JSON.parse(e.dataset.maybe)[d] : ''; if (m) maybe.push(`${e.dataset.name}：${m}`);
+    });
+    msg.hidden = d === '';
+    if (d !== '') {
+      const w = `週${D[+d]}`, known = els.length - unk;
+      msg.replaceChildren(
+        p(off.length ? `${w}公休，已經藏起來 ${off.length} 個：${off.join('、')}。` : known ? `查過公休日的 ${known} 個景點，${w}都有開。` : '這裡的景點還沒查公休日，所以全部照樣顯示。'),
+        ...(maybe.length ? [p(`要注意：${maybe.join('；')}。`)] : []),
+        ...(unk && known ? [p(`另外 ${unk} 個還沒查到公休日，照樣顯示，去之前請確認。`)] : []),
+        ...(off.length ? [p('遇到國定假日，公休可能往後延一天。')] : []),
+      );
+    }
+    try { d === '' ? sessionStorage.removeItem('jp-day') : sessionStorage.setItem('jp-day', d); } catch {}
+    document.documentElement.dataset.day = d; document.dispatchEvent(new Event('day'));
+  }
+  box.addEventListener('click', (e) => { const b = (e.target as Element).closest('button'); if (b) set(b.dataset.d!); });
+  let keep = ''; try { keep = sessionStorage.getItem('jp-day') ?? ''; } catch {}
+  if (/^[0-6]$/.test(keep)) set(keep);
+</script>
+<style is:global>
+  .df { margin: 16px 0 0; }
+  .df-t { margin: 0 0 8px; font-weight: 700; }
+  .df-b { display: grid; grid-template-columns: 1.5fr repeat(7, 1fr); gap: 5px; max-width: 520px; }
+  .df-b button { min-width: 0; min-height: 48px; padding: 0; border: 2px solid var(--line); border-radius: 10px; background: #fff; font-weight: 700; line-height: 1.15; cursor: pointer; }
+  .df-b button:hover { border-color: var(--ink); }
+  .df-b button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .df-b .today::after { content: '今天'; display: block; font-size: .78rem; font-weight: 500; }
+  .df-m { margin-top: 10px; padding: 10px 14px; background: var(--soy-50); border-left: 5px solid var(--sign); }
+  .df-m p { margin: 0; line-height: 1.6; } .df-m p + p { margin-top: 4px; }
+  .day-off { display: none !important; }
+  .si-t { margin: 2px 0 8px !important; line-height: 1.7; }
+  .si .best { color: #8a5200; }
+  .si { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 4px 10px; margin: 6px 0 4px; line-height: 1.6; }
+  .si dt { font-weight: 700; } .si dd { margin: 0; }
+  .si dd > span { display: inline-block; margin-right: 1.1em; }
+  .si dd b { margin-right: .4em; font-weight: 700; }
+  .si .off { color: #b3261e; font-weight: 700; }
+  .si small { display: block; color: var(--muted); font-size: .94rem; line-height: 1.55; }
+</style>

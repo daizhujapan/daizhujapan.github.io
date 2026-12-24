@@ -54,6 +54,23 @@ const POS: Record<string, { i: [number, number, number]; t: [number, number]; a?
   <p class="jm-note">地圖是手繪示意，位置大致正確，距離請以導航為準。地形資料：Natural Earth（公有領域）。要查東京的門票、營業時間和停車，請看<a href={href('/tokyo/')}>東京與近郊 100 景點</a>。</p>
 </Base>
 <script>
+  // 全日本：滾輪或兩指放大，就進到那一區
+  const jp = document.querySelector<SVGSVGElement>('.jm-japan')!; let z = 1, idle = 0, d0 = 0, going = false;
+  const arrive = (() => { try { const v = JSON.parse(sessionStorage.getItem('jp-from') ?? 'null'); return v && Date.now() - v.t < 8000; } catch { return false; } })();
+  let lastW = Date.now(), armed = !arrive;
+  function near(x: number, y: number) {
+    let b: SVGAElement | null = null, bd = 1e9;
+    jp.querySelectorAll<SVGAElement>('.jm-top a').forEach((a) => { const r = a.querySelector('rect')!.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y); if (d < bd) { bd = d; b = a; } }); return b as SVGAElement | null;
+  }
+  function grow(f: number, x: number, y: number) {
+    if (going) return; const r = jp.getBoundingClientRect(); if (z === 1) { jp.style.setProperty('--ox', `${((x - r.left) / r.width) * 100}%`); jp.style.setProperty('--oy', `${((y - r.top) / r.height) * 100}%`); }
+    z = Math.max(1, z * f); jp.style.setProperty('--z', String(z)); clearTimeout(idle); idle = window.setTimeout(() => { z = 1; jp.style.setProperty('--z', '1'); }, 700);
+    if (z > 1.55) { going = true; clearTimeout(idle); try { sessionStorage.setItem('jp-from', JSON.stringify({ id: 'japan', out: false, t: Date.now() })); } catch {} const a = near(x, y); if (a) location.href = a.href.baseVal; }
+  }
+  addEventListener('pageshow', () => { going = false; z = 1; jp.style.setProperty('--z', '1'); });
+  jp.addEventListener('wheel', (e) => { if (e.deltaY >= 0 && z === 1) return; e.preventDefault(); const n = Date.now(); if (n - lastW > 220) armed = true; lastW = n; if (!armed) return; grow(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX, e.clientY); }, { passive: false });
+  jp.addEventListener('touchmove', (e) => { if (e.touches.length !== 2) return; e.preventDefault(); const [a, b] = [e.touches[0], e.touches[1]], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (d0) grow(d / d0, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2); d0 = d; }, { passive: false });
+  jp.addEventListener('touchend', () => { d0 = 0; });
   type Row = [string, string, string];
   let data: Promise<{ jump: Record<string, string>; list: Row[] }> | undefined;
   const load = () => (data ??= fetch('/map-index.json').then((r) => r.json()));

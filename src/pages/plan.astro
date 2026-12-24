@@ -1,0 +1,170 @@
+---
+import Base from '../layouts/Base.astro';
+import { href } from '../lib/site';
+---
+<Base title="排行程：選好想去的景點，一鍵排好" description="在地圖上按「加入想去」，回來按一鍵，就照位置、營業時間、公休日和建議時段排成幾日遊。夕陽和夜景會照你出發那天的日落時間安排。">
+  <header class="page-head">
+    <h1>排行程</h1>
+    <p>把想去的景點收進來，按一鍵，就照位置、營業時間、公休日和建議時段排好。</p>
+  </header>
+
+  <section class="pl-want" aria-labelledby="pl-h1">
+    <h2 id="pl-h1">想去的景點 <span id="pl-n"></span></h2>
+    <ul id="pl-list" class="pl-chips"></ul>
+    <p id="pl-empty" hidden>還沒有加入景點。到地圖上點景點，按「加入想去」就會出現在這裡。</p>
+    <p class="pl-act"><a class="btn btn-line" href={href('/map/')}>去地圖挑景點</a> <button type="button" id="pl-clear" class="pl-link" hidden>全部清掉</button></p>
+  </section>
+
+  <section class="pl-set" id="pl-set" hidden aria-label="行程條件">
+    <label>哪一天出發<input type="date" id="pl-date" class="field" /></label>
+    <label>玩幾天<select id="pl-days" class="field"><option value="0">幫我決定</option>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option value={n}>{n} 天</option>)}</select></label>
+    <label>每天幾點出門<select id="pl-start" class="field">{[7, 8, 9, 10, 11].map((n) => <option value={n * 60} selected={n === 9}>{n}:00</option>)}</select></label>
+    <label>怎麼移動<select id="pl-mode" class="field"><option value="">大眾運輸</option><option value="car">包車</option></select></label>
+    <button type="button" id="pl-go" class="btn btn-ink">一鍵排行程</button>
+  </section>
+
+  <section id="pl-out" hidden aria-live="polite">
+    <div class="pl-top"><h2 id="pl-title"></h2><div class="pl-share"><button type="button" id="pl-copy" class="btn btn-line">複製文字</button><button type="button" id="pl-link" class="btn btn-line">複製連結</button></div></div>
+    <div class="pl-mode" role="group" aria-label="移動方式"><button type="button" data-m="" aria-pressed="true">大眾運輸版</button><button type="button" data-m="car" aria-pressed="false">包車版</button></div>
+    <div id="pl-map" class="pl-map" role="region" aria-label="行程地圖"></div>
+    <div id="pl-days-out"></div>
+    <div class="notice pl-note">
+      <p>移動時間是用兩地距離估的，只能抓個大概：大眾運輸含走到車站和等車，包車含上下車和市區塞車。出發前請按「查路線」看實際時間。沒有算飯店到第一站的時間。</p>
+      <p>包車一天的時數和超時費，各家車行不一樣，訂車前先問清楚。</p>
+      <p>停留時間是預設值，可以自己改。寫「營業時間還沒查到」的，去之前請先確認。國定假日和年末年初，公休常常會變。</p>
+    </div>
+  </section>
+</Base>
+
+<style is:global>
+  .pl-want h2, .pl-top h2 { font-size: 1.4rem; font-weight: 800; }
+  .pl-want { margin-top: 28px; }
+  .pl-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; padding: 0; }
+  .pl-chips li { display: flex; align-items: center; gap: 8px; min-height: 48px; padding-left: 12px; border: 2px solid var(--line); border-radius: 12px; font-weight: 700; }
+  .pl-chips svg { width: 32px; height: 32px; overflow: visible; }
+  .pl-x { width: 44px; height: 44px; border: 0; background: none; font-size: 1.4rem; line-height: 1; color: var(--muted); cursor: pointer; }
+  .pl-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0; }
+  .pl-link { min-height: 44px; padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+  .pl-set { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 14px; align-items: end; margin-top: 28px; padding: 20px; background: var(--mist); border-radius: 14px; }
+  .pl-set[hidden] { display: none; }
+  .pl-set label { display: grid; min-width: 0; align-content: end; gap: 6px; font-weight: 700; }
+  .pl-set input.field { -webkit-appearance: none; padding-inline: 10px; }
+  .pl-set .field { min-width: 0; background: #fff; font-weight: 400; }
+  .pl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 44px 0 16px; }
+  .pl-mode { display: grid; grid-template-columns: 1fr 1fr; max-width: 420px; margin: 0 0 16px; border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden; }
+  .pl-mode button { min-height: 50px; border: 0; background: #fff; font-weight: 700; cursor: pointer; }
+  .pl-mode button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+  .pl-share { display: flex; gap: 10px; }
+  .pl-map { height: 380px; border: 3px solid var(--ink); border-radius: 16px; overflow: hidden; z-index: 0; font-family: var(--sans); }
+  .pl-map .leaflet-tile-pane { opacity: .7; } .pl-map .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+  .pl-pin { display: grid; place-items: center; width: 30px; height: 30px; border: 2.5px solid #fff; border-radius: 50%; background: var(--d); color: #fff; font: 800 15px/1 var(--sans); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
+  .pl-day { margin-top: 36px; }
+  .pl-day > h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-bottom: 10px; border-bottom: 4px solid var(--d); font-size: 1.3rem; font-family: var(--head); font-weight: 800; }
+  .pl-day > h3 small { font: 400 1rem/1.5 var(--sans); color: var(--muted); }
+  .pl-stops { list-style: none; margin: 0; padding: 0; }
+  .pl-mv { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; min-height: 48px; margin-left: 27px; padding-left: 24px; border-left: 4px dotted var(--d); color: var(--ink-2); }
+  .pl-mv a { display: inline-flex; align-items: center; min-height: 44px; }
+  .pl-st { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 14px; padding: 8px 0; }
+  .pl-ic { display: grid; place-items: center; width: 58px; height: 58px; border: 3px solid var(--d); border-radius: 50%; background: #fff; }
+  .pl-ic svg { width: 42px; height: 42px; overflow: visible; }
+  .pl-st h4 { margin: 0; font-size: 1.14rem; } .pl-st h4 a { text-decoration: none; } .pl-st h4 a:hover { text-decoration: underline; }
+  .pl-tm { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pl-st p { margin: 0; line-height: 1.6; }
+  .pl-why { color: #8a5200; } .pl-warn { color: #b3261e; font-weight: 700; } .pl-soft { color: var(--muted); }
+  .pl-ed { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .pl-ed button, .pl-ed select { min-width: 44px; min-height: 44px; padding: 0 10px; border: 2px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
+  .pl-ed button:disabled { opacity: .35; cursor: default; }
+  .pl-dt summary { display: inline-flex; align-items: center; min-height: 44px; color: #1c62c4; font-weight: 500; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: .2em; } .pl-dt summary::-webkit-details-marker { display: none; }
+  .pl-dt .pl-ed { margin: 0 0 8px; }
+  .pl-note { margin-top: 36px; }
+  @media (max-width: 900px) {
+    .pl-set { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; } .pl-set .btn { grid-column: 1 / -1; min-height: 56px; font-size: 1.1rem; }
+    .pl-map { height: 46vh; min-height: 280px; } .pl-share { width: 100%; } .pl-share .btn { flex: 1; }
+  }
+</style>
+
+<script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+  import { getWant, setWant } from '../lib/want';
+  import { plan, run, wdOf, open, how, walk, hm, dur, order, type Spot, type Opt } from '../lib/plan';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const W = '一二三四五六日', C = ['#c8321f', '#1c62c4', '#0a7a5c', '#a85d00', '#5f45b5', '#b72e78', '#07748a', '#7a5a2b'];
+  const el = (t: string, c = '', x = '') => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
+  const date = $<HTMLInputElement>('pl-date'), days = $<HTMLSelectElement>('pl-days'), start = $<HTMLSelectElement>('pl-start'), mode = $<HTMLSelectElement>('pl-mode');
+  let icons: Record<string, string> = {}; const P = new Map<string, Spot>();
+  let R: Spot[][] = []; const stay: Record<string, number> = {}, opened = new Set<string>();
+  const ico = (i: string) => { const s = el('span'); s.innerHTML = `<svg viewBox="-3 -3 106 106" aria-hidden="true">${icons[i] ?? ''}</svg>`; return s.firstElementChild!; };
+  const opt = (): Opt => { const d = date.value.split('-').map(Number); return { car: mode.value === 'car', start: +start.value, end: +start.value + 600, date: d.length === 3 && d[0] ? new Date(d[0], d[1] - 1, d[2]) : undefined }; };
+  const want = () => getWant().map((k) => P.get(k)).filter((x): x is Spot => !!x);
+  const cur = (s: Spot): Spot => ({ ...s, m: stay[s.k] ?? s.m });
+  const KEEP = 'jp-plan';
+  function save() { try { localStorage.setItem(KEEP, JSON.stringify({ d: date.value, n: days.value, s: start.value, c: mode.value, r: R.map((q) => q.map((s) => s.k)), m: stay })); } catch {} }
+
+  function chips() {
+    const w = want(); $('pl-n').textContent = w.length ? `${w.length} 個` : ''; $('pl-empty').hidden = w.length > 0; $('pl-set').hidden = !w.length; $('pl-clear').hidden = !w.length;
+    $('pl-list').replaceChildren(...w.map((s) => { const li = el('li'), b = el('button', 'pl-x', '×') as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', `拿掉${s.n}`); b.onclick = () => { setWant(getWant().filter((k) => k !== s.k)); chips(); if (R.length) { R = R.map((q) => q.filter((x) => x.k !== s.k)).filter((q) => q.length); show(); } }; li.append(ico(s.i), s.n, b); return li; }));
+  }
+  let map: L.Map | undefined, layer: L.LayerGroup | undefined;
+  function drawMap() {
+    if (!map) { map = L.map('pl-map', { zoomSnap: 0.5, scrollWheelZoom: false }); L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '地圖：<a href="https://maps.gsi.go.jp/development/ichiran.html">國土地理院（地理院タイル）</a>' }).addTo(map); }
+    layer?.remove(); layer = L.layerGroup().addTo(map); map.invalidateSize();
+    R.forEach((q, d) => { const c = C[d % C.length]; L.polyline(q.map((s) => [s.a, s.o] as [number, number]), { color: c, weight: 4, opacity: .75, dashArray: '2 8' }).addTo(layer!); q.forEach((s, i) => L.marker([s.a, s.o], { icon: L.divIcon({ className: '', iconSize: [30, 30], html: `<span class="pl-pin" style="--d:${c}">${i + 1}</span>` }), title: s.n, alt: s.n }).bindTooltip(`第 ${d + 1} 天・${s.n}`).addTo(layer!)); });
+    const all = R.flat(); if (all.length) map.fitBounds(L.latLngBounds(all.map((s) => [s.a, s.o] as [number, number])), { padding: [34, 34], maxZoom: 14 });
+  }
+  const dayName = (d: number, o: Opt) => { if (!o.date) return ''; const x = new Date(o.date.getFullYear(), o.date.getMonth(), o.date.getDate() + d); return `${x.getMonth() + 1}/${x.getDate()}（${W[(x.getDay() + 6) % 7]}）`; };
+  const dir = (a: Spot, b: Spot, m: string) => `https://www.google.com/maps/dir/?api=1&origin=${a.a},${a.o}&destination=${b.a},${b.o}&travelmode=${m}`;
+  const WHEN: Record<string, string> = { am: '早上去', day: '白天去', pm: '下午去', lunch: '中午去', dinner: '當晚餐', sunset: '傍晚去', night: '晚上去', open: '開園就去' };
+  function show() {
+    const o = opt(), box = $('pl-days-out'); $('pl-out').hidden = !R.length; if (!R.length) { save(); return; }
+    $('pl-title').textContent = `排好了，${R.length} 天 ${R.flat().length} 個景點`;
+    box.replaceChildren(...R.map((q, d) => {
+      const r = run(q.map(cur), d, o), sec = el('section', 'pl-day'); sec.style.setProperty('--d', C[d % C.length]);
+      const h = el('h3', '', `第 ${d + 1} 天`); h.append(el('small', '', [dayName(d, o), q.length ? `大約 ${hm(r.stops[0].at)} 到 ${hm(r.end)}` : ''].filter(Boolean).join('　'))); sec.append(h);
+      const ul = el('ol', 'pl-stops');
+      r.stops.forEach((t, i) => {
+        if (i) { const m = el('li', 'pl-mv'), p = r.stops[i - 1].s; const w1 = walk(t.km, o.car), far = t.km >= 350; m.append(el('b', '', `${how(t.km, o.car)}約 ${dur(t.move)}`)); if (!far && !(w1 && walk(t.km, !o.car))) m.append(el('span', 'pl-soft', `${how(t.km, !o.car)}約 ${dur(t.other)}`)); const a = el('a', '', '查路線') as HTMLAnchorElement; a.href = dir(p, t.s, w1 ? 'walking' : o.car ? 'driving' : 'transit'); a.target = '_blank'; a.rel = 'noopener'; m.append(a); if (t.lunch) m.append(el('span', '', `這中間吃午餐，留 1 小時`)); ul.append(m); }
+        const li = el('li', 'pl-st'), ic = el('span', 'pl-ic'), b = el('div'); ic.append(ico(t.s.i));
+        const h4 = el('h4'), a = el('a', '', t.s.n) as HTMLAnchorElement; a.href = `/map/${t.s.u}`; h4.append(a);
+        b.append(el('p', 'pl-tm', `${hm(t.at)}–${hm(t.end)}`), h4, el('p', 'pl-soft', stay[t.s.k] ? `停留 ${dur(t.s.m)}` : `建議停留 ${dur(t.s.m)}`));
+        if (t.s.b) b.append(el('p', 'pl-why', `${WHEN[t.s.b[0]]}：${t.s.b[3]}`));
+        if (t.warn.length) b.append(el('p', 'pl-warn', t.warn.join('；')));
+        if (t.note) b.append(el('p', 'pl-soft', t.note));
+        const w = open(t.s, wdOf(o, d)), raw = t.s.h ? (t.s.h.length === 1 ? t.s.h[0] : o.date ? t.s.h[wdOf(o, d)!] : '') : '';
+        b.append(el('p', 'pl-soft', raw ? `營業 ${raw}` : t.s.h ? '' : '營業時間還沒查到')); void w;
+        const ed = el('div', 'pl-ed'), bt = (x: string, l: string, f: () => void, off = false) => { const y = el('button', '', x) as HTMLButtonElement; y.type = 'button'; y.disabled = off; y.setAttribute('aria-label', `${l}${t.s.n}`); y.onclick = f; return y; };
+        const sel = el('select') as HTMLSelectElement; sel.setAttribute('aria-label', `${t.s.n}停留多久`); [...new Set([20, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300, 360, 420, 480, 600, t.s.m])].sort((x, y) => x - y).forEach((m) => sel.append(new Option(`停留 ${dur(m)}`, String(m), false, m === t.s.m))); sel.onchange = () => { stay[t.s.k] = +sel.value; show(); };
+        const mv = el('select') as HTMLSelectElement; mv.setAttribute('aria-label', `${t.s.n}排在哪一天`); for (let n = 0; n <= R.length; n++) mv.append(new Option(n === R.length ? '新的一天' : `第 ${n + 1} 天`, String(n), false, n === d));
+        mv.onchange = () => { const n = +mv.value, s = q[i]; q.splice(i, 1); if (n === R.length) R.push([s]); else R[n] = order([...R[n], s].map(cur), n, o).l.map((x) => P.get(x.k)!); R = R.filter((x) => x.length); show(); };
+        const sw = (j: number) => () => { [q[i], q[j]] = [q[j], q[i]]; show(); };
+        ed.append(bt('↑', '往前移：', sw(i - 1), i === 0), bt('↓', '往後移：', sw(i + 1), i === q.length - 1), sel, mv, bt('拿掉', '拿掉', () => { setWant(getWant().filter((k) => k !== t.s.k)); q.splice(i, 1); R = R.filter((x) => x.length); chips(); show(); }));
+        const dt = el('details', 'pl-dt') as HTMLDetailsElement; dt.append(el('summary', '', '調整'), ed); if (opened.has(t.s.k)) dt.open = true; dt.ontoggle = () => { dt.open ? opened.add(t.s.k) : opened.delete(t.s.k); };
+        b.append(dt); li.append(ic, b); ul.append(li);
+      });
+      sec.append(ul); return sec;
+    }));
+    drawMap(); save();
+  }
+  function go() { const w = want().map(cur); R = plan(w, +days.value, opt()).map((q) => q.map((s) => P.get(s.k)!)); show(); $('pl-out').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
+  $('pl-go').onclick = go;
+  const modeBtn = [...document.querySelectorAll<HTMLButtonElement>('.pl-mode button')];
+  function setMode(v: string) { mode.value = v; modeBtn.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === v))); if (R.length) show(); }
+  modeBtn.forEach((b) => { b.onclick = () => setMode(b.dataset.m!); }); mode.onchange = () => setMode(mode.value);
+  date.onchange = start.onchange = () => { if (R.length) show(); };
+  $('pl-clear').onclick = () => { setWant([]); R = []; chips(); show(); };
+  const url = () => `${location.origin}${location.pathname}#p=${R.map((q) => q.map((s) => s.k).join('.')).join('-')}&d=${date.value}&s=${start.value}${mode.value && '&c=car'}`;
+  async function copy(b: HTMLButtonElement, t: string) { const old = b.textContent; try { await navigator.clipboard.writeText(t); b.textContent = '已複製'; } catch { b.textContent = '沒辦法複製，請長按選取'; } setTimeout(() => { b.textContent = old; }, 1800); }
+  $('pl-copy').onclick = (e) => { const o = opt(); copy(e.currentTarget as HTMLButtonElement, R.map((q, d) => `第 ${d + 1} 天 ${dayName(d, o)}（${o.car ? '包車' : '大眾運輸'}）\n` + run(q.map(cur), d, o).stops.map((t, i) => `${i ? `　↓ ${how(t.km, o.car)}約 ${dur(t.move)}\n` : ''}${hm(t.at)}–${hm(t.end)} ${t.s.n}`).join('\n')).join('\n\n') + `\n\n${url()}`); };
+  $('pl-link').onclick = (e) => copy(e.currentTarget as HTMLButtonElement, url());
+
+  fetch('/places.json').then((r) => r.json()).then((j: { icons: Record<string, string>; places: Spot[] }) => {
+    icons = j.icons; j.places.forEach((p) => P.set(p.k, p));
+    const h = new URLSearchParams(location.hash.slice(1)), shared = h.get('p'); let old: { d?: string; n?: string; s?: string; c?: string; r?: string[][]; m?: Record<string, number> } = {};
+    try { old = JSON.parse(localStorage.getItem(KEEP) ?? '{}'); } catch {}
+    const t = new Date(Date.now() + 864e5), next = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    date.value = (shared && h.get('d')) || (old.d && old.d >= next ? old.d : next); if (old.n) days.value = old.n; start.value = (shared && h.get('s')) || old.s || '540';
+    if (shared) { R = shared.split('-').map((q) => q.split('.').map((k) => P.get(k)).filter((x): x is Spot => !!x)).filter((q) => q.length); setWant([...getWant(), ...R.flat().map((s) => s.k)]); history.replaceState(null, '', location.pathname); }
+    else if (old.r) { const w = new Set(getWant()); R = old.r.map((q) => q.filter((k) => w.has(k)).map((k) => P.get(k)).filter((x): x is Spot => !!x)).filter((q) => q.length); Object.assign(stay, old.m); if (R.flat().length !== w.size) R = []; }
+    chips(); setMode((shared ? h.get('c') : old.c) ? 'car' : '');
+  });
+</script>

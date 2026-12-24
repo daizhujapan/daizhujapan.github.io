@@ -4,13 +4,23 @@ import '../../../styles/map.css';
 import Doodle from '../../../components/Doodle.astro';
 import ZoomMap from '../../../components/ZoomMap.astro';
 import MapExtra from '../../../components/MapExtra.astro';
+import Want from '../../../components/Want.astro';
+import DayFilter from '../../../components/DayFilter.astro';
+import SpotInfo from '../../../components/SpotInfo.astro';
+import intro from '../../../data/intro.json';
+import t100 from '../../../data/tokyo100.json';
+import { offDays, MAYBE } from '../../../lib/spotinfo';
 import { href, bySlug, sectionId } from '../../../lib/site';
 import { regions, type Region, type Area } from '../../../lib/mapdata';
 export function getStaticPaths() { return regions.flatMap((r) => r.areas.map((a) => ({ params: { region: r.id, area: a.id }, props: { r, a } }))); }
 const { r, a } = Astro.props as { r: Region; a: Area };
 const pref = ['tokyo', 'hokkaido', 'okinawa'].includes(r.id) ? r.name : a.name;
 const gmap = (p: Area['places'][number]) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.ja ?? `${p.name} ${pref}`)}`;
-const pins = a.places.map((p, i) => ({ s: p.s, i: p.i, x: p.x, y: p.y, href: `#p${i + 1}`, k: `p${i + 1}` }));
+const T = Object.fromEntries(t100.map((t) => [t.id, t]));
+const day = (t?: number) => (t ? { off: offDays(T[t].h).join(','), maybe: MAYBE[t] && JSON.stringify(MAYBE[t]) } : {});
+const SITE = intro as unknown as Record<string, { u?: string }>;
+const site = (t: number) => SITE[t].u;
+const pins = a.places.map((p, i) => ({ s: p.s, i: p.i, x: p.x, y: p.y, href: `#p${i + 1}`, k: `p${i + 1}`, w: p.id, ...day(p.t) }));
 const art = (l: [string, string, number?]) => { const x = bySlug[l[0]], s = l[2] ? x.sections[l[2] - 1] : undefined; return { u: href(`/videos/${l[0]}/`) + (s ? `#${sectionId(l[2]! - 1)}` : ''), t: s ? s.h : x.title, n: x.short }; };
 ---
 <Base title={`${a.name}景點地圖`} description={`${r.name}${a.name === r.name ? '' : '・' + a.name}的 ${a.n} 個景點手繪地圖：${a.places.slice(0, 6).map((p) => p.s).join('、')}等。`} image={new URL('/og-map.png', Astro.site).href} imageAlt="手繪日本地圖">
@@ -18,25 +28,24 @@ const art = (l: [string, string, number?]) => { const x = bySlug[l[0]], s = l[2]
   <div class="jm-two" style={`--f:${r.color}`}>
     <div class="jm-side">
       <header class="jm-head jm-head-i"><Doodle n={a.icon} s={70} /><div><h1>{a.name}</h1><p>{a.n} 個景點，點圖案看介紹。</p></div></header>
-      <ZoomMap h={a.h} pins={pins} focus={a.focus} label={`${a.name}地圖，${a.n} 個景點`}>
+      {a.places.some((p) => p.t) && <DayFilter items=".jm-list li" />}
+      <ZoomMap h={a.h} pins={pins} focus={a.focus} here={a.name} up={{ href: href(`/map/${r.id}/`), name: `${r.name}全圖` }} id={a.id} label={`${a.name}地圖，${a.n} 個景點`}>
         {a.near.map((d) => <path class="jm-ctx" d={d} />)}
         <path class="jm-land" d={a.map} /><path class="jm-tex" d={a.map} />
       </ZoomMap>
     </div>
     <ul class="jm-list" aria-label="景點">
       {a.places.map((p, i) => (
-        <li id={`p${i + 1}`}>
+        <li id={`p${i + 1}`} data-name={p.s} data-off={day(p.t).off} data-maybe={day(p.t).maybe}>
           <span class="jm-num"><Doodle n={p.i} s={48} /></span>
           <div class="jm-body">
-            <h2>{p.name}</h2>
-            {p.adult && <p>大人 {p.adult}</p>}
+            <div class="jm-name"><h2>{p.name}</h2><a class="jm-g" href={gmap(p)} rel="noopener" target="_blank" aria-label={`在 Google 地圖打開${p.name}`}>Google 地圖</a>{p.t && site(p.t) && <a class="jm-g" href={site(p.t)} rel="noopener" target="_blank">官網</a>}</div>
+            {p.t && <SpotInfo s={T[p.t]} m={p.m} />}
             {p.a?.map(art).map((x) => <a class="jm-main" href={x.u}><small>看文章和影片：{x.n}</small>{x.t}</a>)}
             {!p.a && !p.t && ((p.q?.[0]?.[1].length ?? 0) > p.name.length + 3 ? <p class="jm-wait">{p.q![0][1]}<small>這題排隊中，還沒回答</small></p> : <p class="jm-wait"><small>大豆還沒介紹到這裡</small></p>)}
             <p class="jm-links">
-              {p.t && <a href={href(`/tokyo/#${p.t}`)}>門票、時間、停車</a>}
+              <button type="button" class="want" data-want={p.id}>加入想去</button>
               {p.d3 && <a href={href(p.d3)}>3D 模型</a>}
-              <a href={gmap(p)} rel="noopener" target="_blank">Google 地圖</a>
-              <button type="button" class="jm-show" data-show={`p${i + 1}`}>在圖上看</button>
             </p>
           </div>
         </li>
@@ -46,4 +55,5 @@ const art = (l: [string, string, number?]) => { const x = bySlug[l[0]], s = l[2]
   <MapExtra title={`${a.name}的其他題目`} items={a.extra} />
   <nav class="jm-next" aria-label="附近的小分區"><h2>{r.name}的其他地方</h2><p>{r.areas.filter((x) => x !== a).map((x) => <a href={href(`/map/${r.id}/${x.id}/`)}>{x.name}</a>)}</p></nav>
   <p class="jm-note">這是手繪示意圖，出發請用 Google 地圖導航。地形資料：Natural Earth（公有領域）；景點定位：國土地理院。</p>
+  <Want />
 </Base>

@@ -1,6 +1,6 @@
 """手繪日本地圖資料：python3 scripts/build_map.py（需要 shapely）→ src/data/map.json
 景點改了（spots.json、tokyo100.json、articles.json）就重跑一次。地形：Natural Earth（公有領域）。"""
-import json, math, os, re, sys
+import json, math, os, re, sys, zlib
 from collections import OrderedDict, defaultdict
 from shapely.geometry import shape, Point, Polygon, MultiPolygon, box, LineString
 from shapely.ops import unary_union, voronoi_diagram
@@ -146,7 +146,7 @@ PIC={ # 指定的
  '合羽橋道具街':'street','淺草橋藏前':'street','波上宮':'torii',
  '淺草寺':'lantern','雷門':'lantern','東京晴空塔':'tower','阿美橫町':'fish','上野恩賜公園':'sakura','秋葉原電器街':'pad','東京車站丸之內站舍':'train','兩國國技館':'onigiri','築地場外市場':'sushi','豐洲市場':'sushi','豐洲千客萬來':'sushi','月島文字燒街':'takoyaki','竹下通':'crepe','豪德寺':'cat','歌舞伎町':'building','澀谷十字路口':'building','新宿車站':'train','teamLabBorderless':'star','teamLabPlanetsTOKYO':'star','目黑川':'sakura','哈利波特影城東京':'star','三鷹之森吉卜力美術館':'museum','東京巨蛋城':'ferris','六本木Hills':'building','麻布台之丘':'building','六本木之丘展望台':'tower','SHIBUYASKY':'tower','東京都廳展望室':'building','深川':'street','日本橋':'bridge','谷根千':'cat','高尾山':'mountain','奧多摩':'lake','伊豆大島':'volcano','小笠原群島':'whaleshark','台場海濱公園':'ferris','羽田機場':'plane',
  '鎌倉大佛':'buddha','牛久大佛':'buddha','奈良公園':'deer','東大寺大佛殿':'buddha','伏見稻荷大社':'fox','祐德稻荷神社':'fox','天橋立':'pine','嵐山':'bridge','道頓堀':'takoyaki','新世界':'takoyaki','黑門市場':'fish','錦市場':'fish','甲子園':'star','貴志站':'cat','大久野島':'cat','地獄谷野猿公苑':'monkey','藏王狐狸村':'fox','旭山動物園':'penguin','上野動物園':'penguin','京都市動物園':'penguin','知床':'bear','釧路濕原':'bear','阿寒湖':'lake','札幌啤酒博物館':'mug','札幌時計台':'building','函館朝市':'squid','宗谷岬':'wave','富良野薰衣草':'blueflower','四季彩之丘':'blueflower','國營常陸海濱公園':'blueflower','足利花卉公園':'sakura','羊山公園':'sakura','富士芝櫻祭':'sakura','礪波鬱金香公園':'blueflower','偕樂園':'plum','熱海梅園':'plum','河口湖':'fuji','富士山':'fuji','富士山五合目':'fuji','新倉山淺間公園':'pagoda','忍野八海':'lake','三保松原':'pine','白川鄉':'gassho','五箇山':'gassho','大內宿':'gassho','美山合掌之里':'gassho','伊根舟屋':'fish','白米千枚田':'onigiri','近江町市場':'ebi','唐戶市場':'fugu','弘人市場':'fish','福井縣立恐龍博物館':'dino','信樂':'tanuki','鳥羽海女':'pearl','夫婦岩':'torii','島波海道':'bridge','鳴門漩渦':'whirl','阿波舞':'firework','金刀比羅宮':'udon','道後溫泉':'onsen','直島':'star','水木茂之路':'cat','境港':'fish','鳥取砂丘':'stone','秋芳洞':'stone','中洲屋台':'ramen','喜多方':'ramen','阿蘇':'volcano','櫻島':'volcano','雲仙地獄':'onsen','登別地獄谷':'onsen','大涌谷':'onsen','高千穗峽':'waterfall','繩文杉':'tree','種子島宇宙中心':'plane','長崎燈會':'lantern','軍艦島':'building','橫濱中華街':'lantern','橫濱杯麵博物館':'ramen','杯麵博物館大阪池田':'ramen','新橫濱拉麵博物館':'ramen','川越藏造老街':'potato','川越時之鐘':'potato','青森':'apple','睡魔祭':'lantern','秋田竿燈祭':'lantern','大曲':'firework','花卷':'soba','遠野':'gassho','奧入瀨溪流':'waterfall','藏王樹冰':'snowman','松島':'pine','氣仙沼':'fish','大間':'fish','小樽運河':'street','小樽音樂盒堂':'star','白色戀人公園':'softcream','函館山夜景':'mountain','稻佐山夜景':'mountain','金澤':'softcream','飛驒高山老街':'street','首里城':'castle','國際通':'shisa','美國村':'ferris','琉球村':'shisa','美麗海水族館':'whaleshark','海遊館':'whaleshark','慶良間群島':'turtle','渡嘉敷島':'turtle','牧志公設市場':'fish','石垣島':'hibiscus','竹富島':'shisa','西表島':'cat','讀谷':'pineapple','浦添':'street','那霸機場':'plane','神戶港塔':'tower','太陽之塔':'star','通天閣':'tower','原爆圓頂':'building','出雲大社':'ema','箱根':'onsen','柳川':'fish','有田':'street','備前燒':'street','常滑':'cat','鐵道博物館':'train','帶廣':'softcream','夕張':'mango','京都塔':'tower','富山市玻璃美術館':'museum','和倉溫泉':'onsen','大谷資料館':'stone','豪斯登堡':'ferris','谷中銀座商店街':'cat','箱根海賊船':'lake','大沼公園':'lake','美瑛青池':'lake','層雲峽':'waterfall','上高地':'mountain','甲府':'grape','造幣局櫻花通道':'sakura','日中線枝垂櫻並木':'sakura','吉野山':'sakura','哲學之道':'sakura','銀座中央通':'bag','岸和田地車祭':'firework','神戶光之饗宴':'star','長良川鵜飼':'fish','網走流冰':'snowman','雪之大谷':'snowwall','銀山溫泉':'onsen','伊香保石階街':'onsen','熊野古道':'tree','高野山':'temple','比叡山延曆寺':'temple','下灘車站':'train','今治':'castle','萩':'mikan','淡路島':'whirl','小豆島':'pear','日南海岸':'mango','指宿':'onsen','呼子':'squid','五島列島':'wave','白神山地':'tree','那須高原':'softcream','清里高原':'softcream','蒜山高原':'softcream','三崎':'fish','銚子':'fish','鴨川':'whaleshark','尾道':'cat','竹原':'street','澀谷萬聖節':'peach','讀賣樂園':'ferris','三麗鷗彩虹樂園':'star','下北澤':'crepe','養老溪谷':'maple','目黑川（中目黑）':'sakura','下關':'fugu','二條城':'castle','京都御所':'temple','大阪城公園':'sakura','住吉大社':'bridge','仁德天皇陵':'tree','天神橋筋商店街':'takoyaki','中崎町':'street','堀江':'bag','堺':'tree','夢洲':'star','中之島':'museum','宇佐神宮':'torii','關原古戰場':'castle','伊賀':'star','猊鼻溪':'lake','最上川遊船':'lake','四萬十川':'lake','仁淀川':'lake','信濃川':'lake'}
-RULE=[('機場','plane'),('水族館|Aqua','fish'),('動物園','penguin'),('五重塔|多寶塔','pagoda'),('神社|大社|神宮|天滿宮|天神|神明|八幡宮|戎|東照宮|嚴島','torii'),('天守|城跡|城址|城$|武家|五稜郭','castle'),('溫泉|湯畑|之湯|湯$|Yunessun|地獄','onsen'),('祭|山笠|花火|七夕|大文字|煙火','firework'),('櫻|花博','sakura'),('楓|紅葉|香嵐|蔦沼|鳴子','maple'),('瀧|瀑|七瀑','waterfall'),('樂園|迪士尼|環球|摩天輪|花屋敷|日光江戶村|明治村','ferris'),('展望|塔$|塔|JP','tower'),('橋','bridge'),('鐵道|站|列車|小火車|新幹線|平交道|隧道|磁浮','train'),('outlet|Outlets|PARCO|購物|暢貨|Plaza|PARK|之丘|陽光城|晴空街道|蔦屋|表參道|商店街|心齋橋|Harukas|天文館','bag'),('博物館|美術館|MUSEUM|紀念館|會館|正倉院|資料','museum'),('院|寺|佛|善光|天$|堂$|藥師|御嶽','temple'),('市場|朝市','fish'),('雪|二世谷|白馬|苗場|湯澤','snowman'),('岬|海岸|海灘|濱|灣|浦|礁|東尋坊|之濱|糸島','wave'),('島$|島（|群島|半島','palm'),('湖|池|沼|川$|運河|疏水|水路','lake'),('岳|山$|山（|纜車|高原|尾根|五合目|天上山','mountain'),('溪|峽|流|步危','waterfall'),('公園|庭園|園$|並木|御苑|齋','tree'),('洞|岩|遺跡|銀山|金山|古道','stone'),('街|通$|宿|町|橫丁|小路|倉庫|館$|懷舊|地區|小布施|郡上|老街|製絲','street')]
+RULE=[('後樂園','tree'),('機場','plane'),('水族館|Aqua','fish'),('動物園','penguin'),('五重塔|多寶塔','pagoda'),('神社|大社|神宮|天滿宮|天神|神明|八幡宮|戎|東照宮|嚴島','torii'),('天守|城跡|城址|城$|武家|五稜郭','castle'),('溫泉|湯畑|之湯|湯$|Yunessun|地獄','onsen'),('祭|山笠|花火|七夕|大文字|煙火','firework'),('櫻|花博','sakura'),('楓|紅葉|香嵐|蔦沼|鳴子','maple'),('瀧|瀑|七瀑','waterfall'),('樂園|迪士尼|環球|摩天輪|花屋敷|日光江戶村|明治村','ferris'),('展望|塔$|塔|JP','tower'),('橋','bridge'),('鐵道|站|列車|小火車|新幹線|平交道|隧道|磁浮','train'),('outlet|Outlets|PARCO|購物|暢貨|Plaza|PARK|之丘|陽光城|晴空街道|蔦屋|表參道|商店街|心齋橋|Harukas|天文館','bag'),('博物館|美術館|MUSEUM|紀念館|會館|正倉院|資料','museum'),('院|寺|佛|善光|天$|堂$|藥師|御嶽','temple'),('市場|朝市','fish'),('雪|二世谷|白馬|苗場|湯澤','snowman'),('岬|海岸|海灘|濱|灣|浦|礁|東尋坊|之濱|糸島','wave'),('島$|島（|群島|半島','palm'),('湖|池|沼|川$|運河|疏水|水路','lake'),('岳|山$|山（|纜車|高原|尾根|五合目|天上山','mountain'),('溪|峽|流|步危','waterfall'),('公園|庭園|園$|並木|御苑|齋','tree'),('洞|岩|遺跡|銀山|金山|古道','stone'),('街|通$|宿|町|橫丁|小路|倉庫|館$|懷舊|地區|小布施|郡上|老街|製絲','street')]
 def pic(n,t):
     k=KEY(n); k0=re.sub(r'\s','',n)
     if k0 in PIC: return PIC[k0]
@@ -160,6 +160,10 @@ ARTS=J('src/data/articles.json'); SKIP={'櫻島','日本橋','大山','萩','堺
 SYN={'東京巨蛋城':['東京巨蛋'],'日本環球影城':['環球影城','環球'],'東京迪士尼樂園':['迪士尼'],'東京迪士尼海洋':['迪士尼海洋'],'川越藏造老街':['川越'],'鎌倉大佛':['鎌倉大佛'],'大涌谷':['大涌谷'],'淺草寺':['淺草寺'],'成田機場':['成田機場','成田'],'羽田機場':['羽田機場','羽田'],'澀谷十字路口':['澀谷十字路口'],'京都鐵道博物館':['京都鐵道博物館'],'首里城':['首里城'],'渡嘉敷島':['渡嘉敷'],'美國村':['美國村'],'札幌雪祭':['札幌雪祭']}
 D7,XM,FM,NH='q007-tokyo-day-trips','japan-christmas-2026','tokyo-first-meal-top5','narita-or-haneda'
 MAN={'川越藏造老街時之鐘':[(D7,2)],'川越冰川神社':[(D7,2)],'川越時之鐘':[(D7,2)],'鎌倉大佛':[(D7,3)],'鶴岡八幡宮':[(D7,3)],'長谷寺（鎌倉）':[(D7,3)],'鎌倉高校前平交道':[(D7,3)],'新江之島水族館':[(D7,3)],'箱根神社':[(D7,4)],'箱根海賊船':[(D7,4)],'雕刻之森美術館':[(D7,4)],'箱根小涌園Yunessun':[(D7,4)],'日光東照宮':[(D7,6)],'華嚴瀑布':[(D7,6)],'日光紅葉':[(D7,6)],'東京晴空塔':[(FM,4)],'六本木之丘展望台':[(XM,8)],'東京車站丸之內站舍':[(XM,8)],'澀谷十字路口忠犬八公像':[(XM,8)],'銀座中央通':[(XM,3),(FM,5)],'台場海濱公園':[('tokyo-2026-new-spots',3)],'上野恩賜公園':[(NH,3)],'新宿車站':[(FM,2)],'能登半島':[('noto-kagaya',4)]}
+def np_36(v):
+    o=''
+    while v: v,r=divmod(v,36); o='0123456789abcdefghijklmnopqrstuvwxyz'[r]+o
+    return o
 def links(n):
     if n=='鐵道博物館（大宮）': return []
     mm=MAN.get(KEY(n)) or MAN.get(n)
@@ -180,6 +184,18 @@ def links(n):
         if any(w in a['short'] or w in a['title'] for w in ks): best=(4,best[1] if best and best[0]>=2 else None)
         if best and best[0]>=2: o.append((best[0],a['slug'],a['short'],best[1]))
     o.sort(key=lambda z:-z[0]); return [[b,c]+([d+1] if d is not None else []) for _,b,c,d in o[:3]]
+# 預估停留（分鐘）：先看指定，再看圖案類型
+STAY={'東京迪士尼樂園':600,'東京迪士尼海洋':600,'日本環球影城':600,'富士急樂園':420,'豪斯登堡':420,'哈利波特影城東京':240,'讀賣樂園':300,'八景島海島樂園':300,'吉卜力樂園':300,'三麗鷗彩虹樂園':240,'高尾山':240,'淺草寺':90,'上野動物園':150,'東京國立博物館':120,'國營昭和紀念公園':150,'國營常陸海濱公園':150,'東京晴空塔':90,'海遊館':150,'美麗海水族館':150,'旭山動物園':150,'嵐山':180,'伏見稻荷大社':90,'清水寺':90,'奈良公園':120,'白川鄉':150,'上高地':240,'江之島':150,'箱根':240,'河口湖':120,'高野山':240,'直島':300,'宮古島':420,'石垣島':420,'竹富島':240,'西表島':420,'小笠原群島':600,'伊豆大島':420,'渡嘉敷島':360,'慶良間群島':360,'淺草花屋敷':120,'御殿場PremiumOutlets':180,'輕井澤王子購物廣場':180,'澀谷十字路口':30,'鎌倉高校前平交道':30,'雷門':20,'日光東照宮':120,'成田機場':60,'羽田機場':60}
+SI={'plane':45,'bag':90,'museum':90,'ferris':180,'onsen':90,'castle':90,'temple':50,'torii':45,'pagoda':45,'fox':60,'buddha':45,'tower':60,'mountain':120,'fuji':90,'tree':60,'sakura':60,'street':75,'lake':50,'waterfall':45,'bridge':30,'wave':45,'palm':240,'fish':75,'whaleshark':120,'penguin':150,'train':45,'firework':120,'gassho':90,'star':90,'sushi':75,'ramen':75}
+STAY.update({'鋸山日本寺':150,'橫濱紅磚倉庫':60,'三溪園':75,'河口湖天上山公園纜車':75,'箱根小涌園Yunessun':180,'新宿御苑':90,'秋葉原電器街':120,'下北澤':90,'成田山新勝寺':75,'台場海濱公園':75,'東京巨蛋城':120,'日光江戶村':180,'明治村':180,'出島':45,'瀨長島':90,'古宇利島':90,'美國村':120,'國際通':90,'小石川後樂園':60,'後樂園':75,'宇和島':120,'能登半島':240})
+BEST=[('朝市|唐戶市場|近江町市場|黑門市場|錦市場|弘人市場|牧志公設市場',['am',480,660,'早上東西最新鮮']),('函館山夜景|稻佐山夜景|中洲屋台|道頓堀|國際通|通天閣|新世界|花見小路|銀山溫泉|伊香保',['night',0,0,'天黑後點燈最有氣氛']),('梅田藍天大廈|阿倍野 Harukas|神戶港塔|福岡塔|美國村|殘波岬|瀨長島|父母濱|下灘車站|角島大橋|天保山摩天輪|小樽運河|名古屋電視塔|明石海峽',['sunset',0,0,'傍晚看夕陽，天黑接著看燈']),('^伏見稻荷|^清水寺|^嵐山|金閣寺|^嚴島神社|^白川鄉|上高地|^河口湖|^富士山$|奈良公園|伊勢神宮|哲學之道|美瑛青池|由布院|高千穗|貴船',['am',480,630,'早上人少，光線也好']),('環球影城|豪斯登堡|吉卜力樂園|富士急',['open',0,0,'一開園就進去'])]
+INTRO=J('src/data/intro.json')
+def best(n,t):
+    if t: return INTRO[str(t)].get('b')
+    return next((b for a,b in BEST if re.search(a,n)),None)
+def stay(n,i):
+    k=KEY(n)
+    return next((v for a,v in STAY.items() if k==a or (len(a)>2 and k.startswith(a))),SI.get(i,60))
 REGN={'北海道':('hokkaido',),'東北':('tohoku',),'關西':('kansai',),'九州':('kyushu',),'北陸':('chubu',),'中部':('chubu',),'四國':('chushikoku',),'山陰山陽':('chushikoku',),'東京／大阪':('tokyo','kansai'),'山梨／靜岡':('chubu',),'東京':('tokyo',),'沖繩':('okinawa',)}
 for s in spots:
     if s['level']=='spot': add(s)
@@ -212,8 +228,8 @@ for r,name,ic,col,say in REG:
         G={i:P[r,i] for i in ids}
         core=unary_union([big(g,1) for g in G.values()]) if r=='kyushu' else unary_union([big(g,4,130) if i not in('kagoshima','niigata','nagasaki','shimane') else big(g,3,300) for i,g in G.items()]); m=fit(core,W,860,24); H=m[3]
     view=box(-2200,-700,W+2200,H+900)
-    ctx=[] if r in('tokyo','okinawa') else [path(chubby(T(PREF[n],m).intersection(view),9,2.5,600),36,2.8) for n in PREF if n not in [a[1] for a in AREA[r]] and not (r=='hokkaido' and n=='北海道') and T(PREF[n],m).intersects(view) and T(PREF[n],m).intersection(view).area>300]
-    R=dict(id=r,name=name,icon=ic,color=col,say=say,h=round(H),ctx=ctx,extra=extra[r,''],areas=[])
+    ctx=[] if r in('tokyo','okinawa') else [path(chubby(T(PREF[n],m).intersection(view),9,2.5,600),36,2.8) for n in PREF if n not in [a[1] for a in AREA[r]] and not (r=='kanto' and n=='東京') and not (r=='hokkaido' and n=='北海道') and T(PREF[n],m).intersects(view) and T(PREF[n],m).intersection(view).area>300]
+    R=dict(id=r,tokyo=(lambda g:dict(d=path(chubby(g,9,2.6,90),14,2.4),c=[round(v) for v in (lambda c:(c.x,c.y))(big(g,1).representative_point())]))(T(big(PREF['東京'],1),m)) if r=='kanto' else None,name=name,icon=ic,color=col,say=say,h=round(H),ctx=ctx,extra=extra[r,''],areas=[])
     for i,an,aic in AREA[r]:
         used.add(aic); g=T(G[i],m).intersection(view) if r not in('okinawa',) else G[i]
         sh=chubby(MultiPolygon([q for q in big(g).geoms if -10<q.centroid.y<H+5]),9,2.6,90); c=big(sh,1).geoms[0]; c=c.representative_point() if not c.contains(c.centroid) else c.centroid
@@ -249,7 +265,7 @@ for r,name,ic,col,say in REG:
             L=[list(z) for z in links(p['name'])]
             if p.get('a') and p['a'][0] not in [z[0] for z in L]: L.append(list(p['a']))
             sn=re.sub(r'（.*?）','',p['name']).replace('MIYASHITA PARK','').replace('藤子・F・不二雄','哆啦A夢').split('・')[0].strip(); used.add(pic(p['name'],p['type']))
-            A['places'].append({k:v for k,v in dict(name=p['name'],s=sn+'（離島）' if p.get('far') else sn,i=pic(p['name'],p['type']),ja=p.get('ja'),x=round(x,1),y=round(y,1),u=round(u,1),v=round(v,1),t=p.get('t'),adult=p.get('adult'),d3=p.get('d3'),a=L,q=[list(z) for z in p['q']]).items() if v not in(None,False,[],'')})
+            ident=np_36(zlib.crc32((an+p['name']).encode())); A['places'].append({k:v for k,v in dict(id=ident,m=stay(p['name'],pic(p['name'],p['type'])),lat=round(p['lat'],5),lng=round(p['lng'],5),name=p['name'],s=sn+'（離島）' if p.get('far') else sn,i=pic(p['name'],p['type']),ja=p.get('ja'),x=round(x,1),y=round(y,1),u=round(u,1),v=round(v,1),t=p.get('t'),adult=p.get('adult'),d3=p.get('d3'),a=L,q=[list(z) for z in p['q']]).items() if v not in(None,False,[],'')})
         R['areas'].append(A)
     R['n']=sum(a['n'] for a in R['areas']); out['regions'].append(R)
 out['icons']={k:I[k] for k in I if k in used}
@@ -264,6 +280,15 @@ for R in out['regions']:
         for e in A['extra']: jump.setdefault(e['name'],f"{R['id']}/{A['id']}/"); jump.setdefault(e['id'],f"{R['id']}/{A['id']}/")
     for e in R['extra']: jump.setdefault(e['name'],f"{R['id']}/"); jump.setdefault(e['id'],f"{R['id']}/")
 idx=[[R['name'],'大分區',R['id']+'/'] for R in out['regions']]+[[A['name'],R['name'],f"{R['id']}/{A['id']}/"] for R in out['regions'] for A in R['areas']]+[[p['name'],f"{R['name']}・{A['name']}" if A['name'] not in R['name'] else R['name'],f"{R['id']}/{A['id']}/#p{i+1}"] for R in out['regions'] for A in R['areas'] for i,p in enumerate(A['places'])]
+t1={t['id']:t for t in t100}
+def pack(R,A,i,p):
+    o=dict(k=p['id'],n=p['s'],i=p['i'],a=p['lat'],o=p['lng'],m=p['m'],b=best(p['name'],p.get('t')),r=f"{R['name']}・{A['name']}" if A['name'] not in R['name'] else R['name'],u=f"{R['id']}/{A['id']}/#p{i+1}")
+    if not o['b']: del o['b']
+    if p.get('e'): o['e']=1
+    if p.get('t'): o['h']=t1[p['t']]['h'] if len(set(t1[p['t']]['h']))>1 else t1[p['t']]['h'][:1]; o['t']=p['t']
+    return o
+P_=[pack(R,A,i,p) for R in out['regions'] for A in R['areas'] for i,p in enumerate(A['places'])]; assert len({x['k'] for x in P_})==len(P_)
+json.dump({'icons':{k:out['icons'][k] for k in sorted({x['i'] for x in P_})},'places':P_},open(os.path.join(D,'public/places.json'),'w'),ensure_ascii=False,separators=(',',':'))
 json.dump({'jump':jump,'list':idx},open(os.path.join(D,'public/map-index.json'),'w'),ensure_ascii=False,separators=(',',':'))
 json.dump(out,open(os.path.join(D,'src/data/map.json'),'w'),ensure_ascii=False,separators=(',',':'))
 for R in out['regions']: print(R['name'],R['n'],'高',R['h'],[(a['name'],a['n'],a['h'],len(a['extra'])) for a in R['areas']],'區題',len(R['extra']))

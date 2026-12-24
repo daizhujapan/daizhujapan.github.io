@@ -1,8 +1,15 @@
 ---
 import Base from '../layouts/Base.astro';
 import spots from '../data/tokyo100.json';
+import intro from '../data/intro.json';
+import { regions } from '../lib/mapdata';
+import Want from '../components/Want.astro';
+import DayFilter from '../components/DayFilter.astro';
+import { offDays, MAYBE } from '../lib/spotinfo';
 import { href, site } from '../lib/site';
 
+const PID = Object.fromEntries(regions.flatMap((r) => r.areas.flatMap((a) => a.places.filter((p) => p.t).map((p) => [p.t, p]))));
+const full = spots.map((s) => ({ ...s, it: (intro as unknown as Record<string, unknown>)[s.id], pid: PID[s.id].id, m: PID[s.id].m }));
 const LV = ['必排', '推薦', '有空再排'];
 const count = (k: 'lv' | 'type' | 'area', v: string) => spots.filter((s) => s[k] === v).length;
 const uniq = (k: 'type' | 'area') => [...new Set(spots.map((s) => s[k]))];
@@ -35,6 +42,7 @@ const ld = {
       <label for="tk-type">類型<select id="tk-type" class="field"><option value="">全部類型</option>{types.map((t) => <option value={t}>{t}（{count('type', t)}）</option>)}</select></label>
       <label for="tk-area">區域<select id="tk-area" class="field"><option value="">全部區域</option>{areas.map((a) => <option value={a}>{a}（{count('area', a)}）</option>)}</select></label>
     </div>
+    <DayFilter items="#tk-list li" />
   </div>
 
   <div class="tk">
@@ -45,7 +53,7 @@ const ld = {
         <p class="tk-n" id="tk-n">共 {spots.length} 個景點</p>
         <ul class="tk-list" id="tk-list">
           {sorted.map((s) => (
-            <li data-id={s.id}><button type="button">
+            <li data-id={s.id} data-name={s.name.replace(/（.*?）/, '')} data-off={offDays(s.h).join(',')} data-maybe={MAYBE[s.id] && JSON.stringify(MAYBE[s.id])}><button type="button">
               <i class={`dot t${types.indexOf(s.type)}`} aria-hidden="true"></i>
               <span><b>{s.name}</b><small>{s.type}｜{s.area}</small></span>
               <em class={`lv lv${LV.indexOf(s.lv)}`}>{s.lv}</em>
@@ -61,7 +69,8 @@ const ld = {
     <p>必排、推薦、有空再排是{site.name}整理的分級，不是官方排名。參考台灣網友討論聲量、Trip.com 熱度和 Tripadvisor 評論數。</p>
     <p>資料整理於 2026 年 12 月，部分來源頁面較舊。票價和時間會變，出發前請再看一次官網。寫「還沒查到」的，就是目前沒有可靠來源。</p>
   </div>
-  <script id="tk-data" type="application/json" set:html={JSON.stringify(spots).replace(/</g, '\\u003c')} />
+  <script id="tk-data" type="application/json" set:html={JSON.stringify(full).replace(/</g, '\\u003c')} />
+  <Want />
 </Base>
 
 <style is:global>
@@ -100,12 +109,14 @@ const ld = {
   .tk-ja { margin: 0 0 8px; color: var(--muted); font-size: .95rem; }
   .tk-card .tk-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; font-size: .9rem; color: var(--ink-2); }
   .tk-card .tk-3d { display: flex; margin: 0 0 16px; }
-  .tk-price { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 8px 12px; margin: 0; padding: 14px 16px; background: var(--soy-50); border-radius: 12px; }
+  .tk-intro { line-height: 1.75; } .tk-ln { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; } .tk-ln a { display: inline-flex; align-items: center; min-height: 44px; } .tk-best { color: #8a5200; font-weight: 700; }
+  .tk-price { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 8px 12px; margin: 0; padding: 14px 16px; background: var(--soy-50); border-radius: 12px; }
   .tk-price dt { font-weight: 700; color: var(--brown); } .tk-price dd { margin: 0; line-height: 1.6; }
   .tk-card h3 { font-size: 1.02rem; margin: 20px 0 6px; }
   .tk-h { width: 100%; border-collapse: collapse; }
-  .tk-h th { text-align: left; font-weight: 500; width: 5.2em; } .tk-h th, .tk-h td { padding: 5px 8px; border-bottom: 1px solid var(--line-2); font-variant-numeric: tabular-nums; }
-  .tk-h .now th, .tk-h .now td { background: var(--sky-50); font-weight: 700; }
+  .tk-h th { text-align: left; font-weight: 700; width: 7.4em; } .tk-h th, .tk-h td { padding: 5px 8px; border-bottom: 1px solid var(--line-2); font-variant-numeric: tabular-nums; }
+  .tk-h .off th, .tk-h .off td { color: #b3261e; font-weight: 700; }
+  .tk-price dd > span { display: block; } .tk-price dd b { margin-right: .5em; }
   .tk-card p { margin: 6px 0; line-height: 1.7; }
   .tk-src { font-size: .85rem; color: var(--muted); } .tk-src a { color: inherit; }
   .miss { color: var(--muted); }
@@ -125,7 +136,9 @@ const ld = {
 <script>
   import L from 'leaflet';
   import 'leaflet/dist/leaflet.css';
-  type Spot = { id: number; name: string; ja: string; lv: string; area: string; type: string; addr: string; lat: number; lng: number; park: string; fee: string; h: string[]; note: string; tel: string; ev: string; src: string[]; asof: string; adult: string; child: string; group: string; psrc: string[]; d3: string };
+  import { dur } from '../lib/plan';
+  import { ticket, hours, offDays, tidy, clean } from '../lib/spotinfo';
+  type Spot = { id: number; name: string; ja: string; lv: string; area: string; type: string; addr: string; lat: number; lng: number; park: string; fee: string; h: string[]; note: string; tel: string; ev: string; src: string[]; asof: string; adult: string; child: string; group: string; psrc: string[]; d3: string; pid: string; m: number; it: { t: string; go: string; w: string; u?: string; b?: [string, number, number, string] } };
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const spots: Spot[] = JSON.parse($('tk-data').textContent || '[]');
   const LV = ['必排', '推薦', '有空再排'];
@@ -156,7 +169,8 @@ const ld = {
   let shown: Spot[] = [];
   function apply(fit = true) {
     const w = q.value.trim().toLowerCase();
-    shown = spots.filter((s) => (!lv.size || lv.has(s.lv)) && (!typeSel.value || s.type === typeSel.value) && (!areaSel.value || s.area === areaSel.value)
+    const day = document.documentElement.dataset.day;
+    shown = spots.filter((s) => (!day || !offDays(s.h).includes(+day)) && (!lv.size || lv.has(s.lv)) && (!typeSel.value || s.type === typeSel.value) && (!areaSel.value || s.area === areaSel.value)
       && [...only].every((o) => TEST[o](s)) && (!w || `${s.name} ${s.ja} ${s.area} ${s.type} ${s.addr}`.toLowerCase().includes(w)));
     const ids = new Set(shown.map((s) => s.id));
     for (const s of spots) {
@@ -174,11 +188,12 @@ const ld = {
     const set = b.dataset.lv ? lv : only, v = (b.dataset.lv || b.dataset.only)!; on ? set.add(v) : set.delete(v); apply();
   });
   typeSel.onchange = areaSel.onchange = () => apply(); q.oninput = () => apply();
+  document.addEventListener('day', () => apply());
 
   // 詳細資料
   const el = (t: string, c = '', x = '') => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
   const link = (u: string, x: string, c = '') => { const a = el('a', c, x) as HTMLAnchorElement; a.href = u; if (/^http/.test(u)) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
-  const val = (x: string) => el('span', /待查/.test(x) && x.length < 4 ? 'miss' : '', x.replace(/^待查$/, '還沒查到').replace('待查', '還沒查到'));
+  const val = (x: string) => el('span', /待查/.test(x) && x.length < 4 ? 'miss' : '', tidy(x));
   let cur = 0, back = 0;
   function mark(id: number) { pins.get(cur)?.getElement()?.querySelector('.pin')?.classList.remove('on'); cur = id; pins.get(id)?.getElement()?.querySelector('.pin')?.classList.add('on'); }
   function open(s: Spot, fly = true) {
@@ -188,22 +203,24 @@ const ld = {
     const tags = el('p', 'tk-tags'); tags.append(el('em', `lv lv${L1}`, s.lv), `${s.type}｜${s.area}`);
     out.push(b, el('h2', '', s.name), el('p', 'tk-ja', s.ja), tags);
     if (s.d3) { const p = el('p', 'tk-3d'); p.append(link(BASE + s.d3, '打開 3D 模型', 'btn btn-red')); out.push(p); }
+    out.push(el('p', 'tk-intro', s.it.t));
+    const wb = el('button', 'want', '加入想去') as HTMLButtonElement; wb.type = 'button'; wb.dataset.want = s.pid; const ln = el('p', 'tk-ln'); ln.append(wb, link(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.ja)}`, 'Google 地圖')); if (s.it.u) ln.append(link(s.it.u, '官網')); out.push(ln);
+    if (s.it.b) out.push(el('p', 'tk-best', `建議時段：${s.it.b[3]}`));
     const dl = el('dl', 'tk-price');
-    const free = s.group === '—';
-    for (const [k, v] of [['大人', s.adult], ['小孩', s.child], ['團體', free ? '免門票，不用團體票' : s.group]] as const) { const d = el('dd'); d.append(val(v)); dl.append(el('dt', '', k), d); }
-    out.push(dl, el('h3', '', '營業時間'));
-    const t = el('table', 'tk-h'), day = (new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo' })).getDay() + 6) % 7;
-    if (new Set(s.h).size === 1) { const r = el('tr'); r.append(el('th', '', '每天'), el('td', '', s.h[0].replace('待查', '還沒查到'))); t.append(r); }
-    else s.h.forEach((x, i) => { const r = el('tr', i === day ? 'now' : ''); r.append(el('th', '', `週${'一二三四五六日'[i]}${i === day ? '・今天' : ''}`), el('td', '', x)); t.append(r); });
-    out.push(t); if (s.note) out.push(el('p', '', s.note));
-    out.push(el('h3', '', '停車')); const pk = el('p'); pk.append(val(s.park)); if (!['—', '待查', '依各停車場'].includes(s.fee)) pk.append(`。${s.fee.replace('待查', '還沒查到')}`); out.push(pk);
+    const dt = el('dd'); ticket(s, true).forEach(([k, v]) => { const r = el('span'); if (k) r.append(el('b', '', k)); r.append(v); dt.append(r); });
+    dl.append(el('dt', '', '門票'), dt); out.push(dl, el('h3', '', '營業時間'));
+    const t = el('table', 'tk-h');
+    hours(s.h).forEach((x) => { const r = el('tr', x.off ? 'off' : ''); r.append(el('th', '', x.d), el('td', '', x.t)); t.append(r); });
+    out.push(t); if (clean(s.note)) out.push(el('p', '', clean(s.note)));
+    out.push(el('h3', '', '建議停留'), el('p', '', dur(s.m)));
+    out.push(el('h3', '', '怎麼去'), el('p', '', s.it.go));
+    out.push(el('h3', '', '停車')); const pk = el('p'); pk.append(val(s.park)); if (!['—', '待查', '依各停車場'].includes(s.fee)) pk.append(`。${tidy(s.fee)}`); out.push(pk);
     out.push(el('h3', '', '地址與電話')); const ad = el('p', '', s.addr); out.push(ad);
     const te = el('p'); s.tel ? te.append(link(`tel:${s.tel}`, s.tel)) : te.append(el('span', 'miss', '電話還沒查到')); out.push(te);
-    const g = el('p'); g.append(link(`https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`, '在 Google 地圖打開')); out.push(g);
     if (s.ev) out.push(el('h3', '', '有多熱門'), el('p', '', s.ev));
     const sr = el('p', 'tk-src', `資料來源（${s.asof.replace('來源頁面沒標日期', '來源沒標日期')}）：`);
-    const us = [...new Set([...s.src, ...s.psrc])]; us.forEach((u, i) => { if (i) sr.append('、'); let h = u; try { h = new URL(u).hostname.replace(/^www\./, ''); } catch {} sr.append(link(u, h)); }); out.push(sr);
-    card.replaceChildren(...out); card.hidden = false; listbox.hidden = true; $('tk-side').scrollTop = 0;
+    const us = [...new Set([...s.src, ...s.psrc])]; us.forEach((u, i) => { if (i) sr.append('、'); let h = u; try { h = new URL(u).hostname.replace(/^www\./, ''); } catch {} sr.append(link(u, h)); }); if (s.it.w) sr.append('；簡介參考', link(`https://ja.wikipedia.org/wiki/${encodeURIComponent(s.it.w)}`, '日文維基百科')); out.push(sr);
+    card.replaceChildren(...out); card.hidden = false; document.dispatchEvent(new Event('want')); listbox.hidden = true; $('tk-side').scrollTop = 0;
     if (!map.hasLayer(pins.get(s.id)!)) pins.get(s.id)!.addTo(map);
     if (fly) map.setView([s.lat, s.lng], Math.max(map.getZoom(), 14));
     mark(s.id); history.replaceState(null, '', `#${s.id}`);

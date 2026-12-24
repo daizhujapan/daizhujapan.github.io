@@ -1,0 +1,23 @@
+---
+import { ticket, hours, parking, clean, type Info } from '../lib/spotinfo';
+import intro from '../data/intro.json';
+import { dur } from '../lib/plan';
+const { s, m } = Astro.props as { s: Info; m: number };
+const it = (intro as unknown as Record<string, { t: string; go: string; b?: [string, number, number, string] }>)[s.id];
+const W: Record<string, string> = { am: '早上', day: '白天', pm: '下午', lunch: '中午', dinner: '晚餐', sunset: '傍晚', night: '晚上', open: '開園時' };
+---
+<p class="si-t">{it.t}</p>
+<dl class="si">
+  {it.b && <><dt class="best">建議</dt><dd class="best"><b>{W[it.b[0]]}去</b>{it.b[3]}</dd></>}
+  <dt>門票</dt>
+  <dd>{ticket(s).map(([k, v]) => <span>{k && <b>{k}</b>}{v}</span>)}</dd>
+  <dt>時間</dt>
+  <dd>{hours(s.h).map((x) => <span class={x.off ? 'off' : undefined}><b>{x.d}</b>{x.t}</span>)}{clean(s.note) && <small>{clean(s.note)}</small>}</dd>
+  <dt>停留</dt>
+  <dd>建議 {dur(m)}</dd>
+  <dt>交通</dt>
+  <dd>{it.go}</dd>
+  <dt>停車</dt>
+  <dd>{parking(s)}</dd>
+  {s.tel && <><dt>電話</dt><dd><a class="si-tel" href={`tel:${s.tel}`}>{s.tel}</a></dd></>}
+</dl>
