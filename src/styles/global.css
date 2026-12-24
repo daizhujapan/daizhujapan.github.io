@@ -494,3 +494,11 @@ a.qtitle:hover { color: var(--red-ink); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+/* ---------- 首頁：東京 100 景點入口 ---------- */
+.tk-promo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+.tk-shot { display: block; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow-md); }
+.tk-shot img { display: block; width: 100%; height: auto; }
+.tk-promo h2 { margin: 0 0 12px; font-size: clamp(1.6rem, 3vw, 2.2rem); }
+.tk-promo p { color: var(--ink-2); margin: 0 0 22px; }
+@media (max-width: 860px) { .tk-promo { grid-template-columns: minmax(0, 1fr); gap: 22px; } }

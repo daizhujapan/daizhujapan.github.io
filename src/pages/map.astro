@@ -11,6 +11,7 @@ const articleSlugs = Object.fromEntries(articles.filter((a) => a.q).map((a) => [
     <p class="eyebrow">3D 日本地圖</p>
     <h1>日本地圖</h1>
     <p class="lead">1000 個問題裡有地點的題目都插上了旗子。拖曳旋轉、滾輪或雙指縮放、右鍵（或雙指）平移；拉近後會出現景點名稱，點旗子看是哪一題。</p>
+    <p>要查東京的門票、營業時間和停車，請看<a href={`${base}/tokyo/`}>東京與近郊 100 景點</a>。</p>
   </header>
   <div class="legend" id="legend" aria-label="依類型顯示或隱藏"></div>
   <div class="j3d" id="j3d" data-geo={`${base}/japan-prefectures.json`} data-articles={JSON.stringify(articleSlugs)}>
@@ -305,7 +306,10 @@ const articleSlugs = Object.fromEntries(articles.filter((a) => a.q).map((a) => [
       if (slug) { a.href = `${BASE}/videos/${slug}/`; a.textContent = '看影片與文章 →'; }
       else if (s.video) { a.href = s.video; a.textContent = '看影片 →'; }
       else { a.href = `${BASE}/questions/#${s.id}`; a.textContent = '在問題庫看這題 →'; }
-      card.append(tag, b, m, a); card.hidden = false;
+      card.append(tag, b, m, a);
+      // 有 3D 模型的景點，多一個入口
+      if (s.name === '淺草寺' || s.name === '雷門') { const d = document.createElement('a'); d.href = `${BASE}/3d/sensoji/`; d.textContent = '看淺草寺 3D 模型 →'; d.style.marginLeft = '1rem'; card.append(d); }
+      card.hidden = false;
     }
 
     wrap.querySelectorAll<HTMLButtonElement>('.j3d-ctrl button').forEach((b) => b.addEventListener('click', () => {

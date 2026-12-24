@@ -1,0 +1,217 @@
+---
+import Base from '../layouts/Base.astro';
+import spots from '../data/tokyo100.json';
+import { href, site } from '../lib/site';
+
+const LV = ['必排', '推薦', '有空再排'];
+const count = (k: 'lv' | 'type' | 'area', v: string) => spots.filter((s) => s[k] === v).length;
+const uniq = (k: 'type' | 'area') => [...new Set(spots.map((s) => s[k]))];
+const types = uniq('type').sort((a, b) => count('type', b) - count('type', a));
+const areas = uniq('area');
+const sorted = [...spots].sort((a, b) => LV.indexOf(a.lv) - LV.indexOf(b.lv) || a.id - b.id);
+const ld = {
+  '@context': 'https://schema.org', '@type': 'ItemList', name: '東京與近郊 100 景點', numberOfItems: spots.length,
+  itemListElement: sorted.map((s, i) => ({
+    '@type': 'ListItem', position: i + 1,
+    item: { '@type': 'TouristAttraction', name: s.name, alternateName: s.ja, address: s.addr, geo: { '@type': 'GeoCoordinates', latitude: s.lat, longitude: s.lng } },
+  })),
+};
+---
+<Base title="東京與近郊 100 景點：門票、營業時間、停車" description="東京、橫濱、鎌倉、箱根、河口湖、日光、川越、輕井澤共 100 個景點，標在同一張地圖上。可以查必排程度、每天營業時間、大人小孩與團體票價、停車費。" ld={ld}>
+  <header class="page-head">
+    <h1>東京與近郊 100 景點</h1>
+    <p>先看紅色的「必排」，再用類型和區域縮小範圍。點景點看營業時間、門票和停車。</p>
+  </header>
+
+  <div class="tk-bar" id="tk-bar" role="group" aria-label="篩選景點">
+    <div class="tk-lv">
+      {LV.map((l) => <button type="button" class="chip" data-lv={l} aria-pressed="false">{l} <span>{count('lv', l)}</span></button>)}
+      <button type="button" class="chip" data-only="free" aria-pressed="false">免門票</button>
+      <button type="button" class="chip" data-only="group" aria-pressed="false">有團體價</button>
+      <button type="button" class="chip" data-only="park" aria-pressed="false">有停車場</button>
+    </div>
+    <div class="tk-sel">
+      <label for="tk-q">找景點<input id="tk-q" class="field" type="search" placeholder="例如：淺草、溫泉" autocomplete="off" /></label>
+      <label for="tk-type">類型<select id="tk-type" class="field"><option value="">全部類型</option>{types.map((t) => <option value={t}>{t}（{count('type', t)}）</option>)}</select></label>
+      <label for="tk-area">區域<select id="tk-area" class="field"><option value="">全部區域</option>{areas.map((a) => <option value={a}>{a}（{count('area', a)}）</option>)}</select></label>
+    </div>
+  </div>
+
+  <div class="tk">
+    <div class="tk-map" id="tk-map" role="region" aria-label="景點地圖"></div>
+    <div class="tk-side" id="tk-side">
+      <article class="tk-card" id="tk-card" hidden aria-live="polite"></article>
+      <div id="tk-listbox">
+        <p class="tk-n" id="tk-n">共 {spots.length} 個景點</p>
+        <ul class="tk-list" id="tk-list">
+          {sorted.map((s) => (
+            <li data-id={s.id}><button type="button">
+              <i class={`dot t${types.indexOf(s.type)}`} aria-hidden="true"></i>
+              <span><b>{s.name}</b><small>{s.type}｜{s.area}</small></span>
+              <em class={`lv lv${LV.indexOf(s.lv)}`}>{s.lv}</em>
+            </button></li>
+          ))}
+        </ul>
+        <p class="tk-none" id="tk-none" hidden>沒有符合的景點，請少選一個條件。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="notice">
+    <p>必排、推薦、有空再排是{site.name}整理的分級，不是官方排名。參考台灣網友討論聲量、Trip.com 熱度和 Tripadvisor 評論數。</p>
+    <p>資料整理於 2026 年 12 月，部分來源頁面較舊。票價和時間會變，出發前請再看一次官網。寫「還沒查到」的，就是目前沒有可靠來源。</p>
+  </div>
+  <script id="tk-data" type="application/json" set:html={JSON.stringify(spots).replace(/</g, '\\u003c')} />
+</Base>
+
+<style is:global>
+  .tk-bar { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 16px 18px; margin: 8px 0 18px; }
+  .tk-lv { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tk-bar .chip { min-height: 44px; }
+  .tk-bar .chip[data-lv='必排'][aria-pressed='true'] { background: var(--red); border-color: var(--red); }
+  .tk-sel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+  .tk-sel label { display: grid; gap: 4px; font-size: .88rem; font-weight: 700; color: var(--ink-2); }
+  .tk { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px; height: min(78vh, 780px); min-height: 540px; }
+  .tk-map { border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); z-index: 0; background: #dfe8ea; font-family: var(--sans); }
+  .tk-map .leaflet-tile-pane { opacity: .62; }
+  .tk-side { overflow-y: auto; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-sm); scrollbar-width: thin; }
+  .tk-n { margin: 0; padding: 12px 18px 8px; color: var(--muted); font-size: .9rem; }
+  .tk-list { list-style: none; margin: 0; padding: 0 8px 10px; }
+  .tk-list button { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .tk-list button:hover { background: var(--sky-50); }
+  .tk-list b { display: block; line-height: 1.45; }
+  .tk-list small { display: block; color: var(--muted); font-size: .82rem; line-height: 1.45; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
+  .t0 { --c: #b9771a; } .t1 { --c: #7a4fb5; } .t2 { --c: #c4352b; } .t3 { --c: #2f7d5b; } .t4 { --c: #2f6fae; } .t5 { --c: #8aa52c; } .t6 { --c: #7b4a2a; } .t7 { --c: #d2558b; } .t8 { --c: #e0702a; }
+  .lv { font-style: normal; font-size: .78rem; font-weight: 700; line-height: 1; padding: 5px 8px; border-radius: 6px; background: var(--line-2); color: var(--ink-2); white-space: nowrap; }
+  .lv0 { background: var(--red); color: #fff; } .lv1 { background: var(--soy); color: #3a270f; }
+  .tk-none { padding: 8px 18px 24px; }
+
+  .pin { display: grid; place-items: center; border-radius: 50%; background: var(--c); border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0, 0, 0, .45); }
+  .pin.p0 { outline: 2px solid var(--red); }
+  .pin.on { transform: scale(1.5); outline: 3px solid var(--ink); z-index: 999; }
+  .leaflet-tooltip.tk-tip { border: 0; padding: 2px 8px; font: 700 13px/1.5 var(--sans); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+  .tk-map .leaflet-control-attribution { font-size: 11px; }
+  .tk-map .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+
+  .tk-card { padding: 14px 20px 22px; }
+  .tk-back { min-height: 44px; border: 0; background: none; padding: 0; font: 700 .95rem var(--sans); color: var(--sky-ink); cursor: pointer; }
+  .tk-card h2 { margin: 6px 0 0; font-size: 1.55rem; }
+  .tk-ja { margin: 0 0 8px; color: var(--muted); font-size: .92rem; }
+  .tk-card .tk-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; font-size: .9rem; color: var(--ink-2); }
+  .tk-card .tk-3d { display: flex; margin: 0 0 16px; }
+  .tk-price { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 8px 12px; margin: 0; padding: 14px 16px; background: var(--soy-50); border-radius: 12px; }
+  .tk-price dt { font-weight: 700; color: var(--brown); } .tk-price dd { margin: 0; line-height: 1.6; }
+  .tk-card h3 { font-size: 1.02rem; margin: 20px 0 6px; }
+  .tk-h { width: 100%; border-collapse: collapse; }
+  .tk-h th { text-align: left; font-weight: 500; width: 5.2em; } .tk-h th, .tk-h td { padding: 5px 8px; border-bottom: 1px solid var(--line-2); font-variant-numeric: tabular-nums; }
+  .tk-h .now th, .tk-h .now td { background: var(--sky-50); font-weight: 700; }
+  .tk-card p { margin: 6px 0; line-height: 1.7; }
+  .tk-src { font-size: .85rem; color: var(--muted); } .tk-src a { color: inherit; }
+  .miss { color: var(--muted); }
+
+  @media (max-width: 960px) {
+    .tk { grid-template-columns: minmax(0, 1fr); height: auto; }
+    .tk-map { height: 56vh; min-height: 340px; }
+    .tk-side { overflow: visible; }
+  }
+  @media (max-width: 640px) {
+    .tk-sel { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tk-sel label:first-child { grid-column: 1 / -1; }
+    .tk-bar { padding: 14px 12px; } .tk-bar .chip { padding: 6px 13px; }
+    .tk-map { margin: 0 -8px; }
+  }
+</style>
+
+<script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+  type Spot = { id: number; name: string; ja: string; lv: string; area: string; type: string; addr: string; lat: number; lng: number; park: string; fee: string; h: string[]; note: string; tel: string; ev: string; src: string[]; asof: string; adult: string; child: string; group: string; psrc: string[]; d3: string };
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const spots: Spot[] = JSON.parse($('tk-data').textContent || '[]');
+  const LV = ['必排', '推薦', '有空再排'];
+  const typeSel = $<HTMLSelectElement>('tk-type'), areaSel = $<HTMLSelectElement>('tk-area'), q = $<HTMLInputElement>('tk-q'), card = $('tk-card'), listbox = $('tk-listbox');
+  const types = [...typeSel.options].slice(1).map((o) => o.value);
+  const items = new Map([...document.querySelectorAll<HTMLLIElement>('#tk-list li')].map((li) => [+li.dataset.id!, li]));
+  const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+  const small = matchMedia('(max-width: 960px)');
+
+  const map = L.map('tk-map', { zoomSnap: 0.5, minZoom: 7, maxZoom: 18 });
+  L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '地圖：<a href="https://maps.gsi.go.jp/development/ichiran.html">國土地理院（地理院タイル）</a>' }).addTo(map);
+  const pins = new Map<number, L.Marker>();
+  for (const s of spots) {
+    const l = LV.indexOf(s.lv), z = [24, 18, 14][l];
+    const m = L.marker([s.lat, s.lng], { icon: L.divIcon({ className: '', iconSize: [z, z], html: `<span class="pin p${l} t${types.indexOf(s.type)}" style="width:${z}px;height:${z}px"></span>` }), title: s.name, alt: s.name, zIndexOffset: (2 - l) * 500, riseOnHover: true });
+    m.bindTooltip(s.name, { className: 'tk-tip', direction: 'top', offset: [0, -z / 2] });
+    m.on('click', () => open(s, false));
+    pins.set(s.id, m);
+  }
+
+  // 條件
+  const lv = new Set<string>(), only = new Set<string>();
+  const TEST: Record<string, (s: Spot) => boolean> = {
+    free: (s) => /^(免費|進館免費|進園區免費|上島免費|登山免費|看瀑布免費|入園免費)/.test(s.adult),
+    group: (s) => /人以上|九折|大人/.test(s.group),
+    park: (s) => /^有|有停車場|縣營停車場/.test(s.park),
+  };
+  let shown: Spot[] = [];
+  function apply(fit = true) {
+    const w = q.value.trim().toLowerCase();
+    shown = spots.filter((s) => (!lv.size || lv.has(s.lv)) && (!typeSel.value || s.type === typeSel.value) && (!areaSel.value || s.area === areaSel.value)
+      && [...only].every((o) => TEST[o](s)) && (!w || `${s.name} ${s.ja} ${s.area} ${s.type} ${s.addr}`.toLowerCase().includes(w)));
+    const ids = new Set(shown.map((s) => s.id));
+    for (const s of spots) {
+      items.get(s.id)!.hidden = !ids.has(s.id);
+      const p = pins.get(s.id)!; ids.has(s.id) ? p.addTo(map) : p.remove();
+    }
+    $('tk-n').textContent = shown.length === spots.length ? `共 ${spots.length} 個景點` : `符合條件的有 ${shown.length} 個`;
+    $('tk-none').hidden = shown.length > 0;
+    close();
+    if (fit && shown.length) map.fitBounds(L.latLngBounds(shown.map((s) => [s.lat, s.lng])), { padding: [36, 36], maxZoom: 15 });
+  }
+  $('tk-bar').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.chip'); if (!b) return;
+    const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on));
+    const set = b.dataset.lv ? lv : only, v = (b.dataset.lv || b.dataset.only)!; on ? set.add(v) : set.delete(v); apply();
+  });
+  typeSel.onchange = areaSel.onchange = () => apply(); q.oninput = () => apply();
+
+  // 詳細資料
+  const el = (t: string, c = '', x = '') => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
+  const link = (u: string, x: string, c = '') => { const a = el('a', c, x) as HTMLAnchorElement; a.href = u; if (/^http/.test(u)) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
+  const val = (x: string) => el('span', /待查/.test(x) && x.length < 4 ? 'miss' : '', x.replace(/^待查$/, '還沒查到').replace('待查', '還沒查到'));
+  let cur = 0, back = 0;
+  function mark(id: number) { pins.get(cur)?.getElement()?.querySelector('.pin')?.classList.remove('on'); cur = id; pins.get(id)?.getElement()?.querySelector('.pin')?.classList.add('on'); }
+  function open(s: Spot, fly = true) {
+    if (card.hidden) back = $('tk-side').scrollTop;
+    const L1 = LV.indexOf(s.lv), out: (Node | string)[] = [];
+    const b = el('button', 'tk-back', '← 回景點清單') as HTMLButtonElement; b.type = 'button'; b.onclick = () => { close(); (small.matches ? $('tk-map') : $('tk-side')).scrollIntoView({ block: 'nearest' }); items.get(s.id)?.querySelector('button')?.focus({ preventScroll: true }); };
+    const tags = el('p', 'tk-tags'); tags.append(el('em', `lv lv${L1}`, s.lv), `${s.type}｜${s.area}`);
+    out.push(b, el('h2', '', s.name), el('p', 'tk-ja', s.ja), tags);
+    if (s.d3) { const p = el('p', 'tk-3d'); p.append(link(BASE + s.d3, '打開 3D 模型', 'btn btn-red')); out.push(p); }
+    const dl = el('dl', 'tk-price');
+    const free = s.group === '—';
+    for (const [k, v] of [['大人', s.adult], ['小孩', s.child], ['團體', free ? '免門票，不用團體票' : s.group]] as const) { const d = el('dd'); d.append(val(v)); dl.append(el('dt', '', k), d); }
+    out.push(dl, el('h3', '', '營業時間'));
+    const t = el('table', 'tk-h'), day = (new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Tokyo' })).getDay() + 6) % 7;
+    if (new Set(s.h).size === 1) { const r = el('tr'); r.append(el('th', '', '每天'), el('td', '', s.h[0].replace('待查', '還沒查到'))); t.append(r); }
+    else s.h.forEach((x, i) => { const r = el('tr', i === day ? 'now' : ''); r.append(el('th', '', `週${'一二三四五六日'[i]}${i === day ? '・今天' : ''}`), el('td', '', x)); t.append(r); });
+    out.push(t); if (s.note) out.push(el('p', '', s.note));
+    out.push(el('h3', '', '停車')); const pk = el('p'); pk.append(val(s.park)); if (!['—', '待查', '依各停車場'].includes(s.fee)) pk.append(`。${s.fee.replace('待查', '還沒查到')}`); out.push(pk);
+    out.push(el('h3', '', '地址與電話')); const ad = el('p', '', s.addr); out.push(ad);
+    const te = el('p'); s.tel ? te.append(link(`tel:${s.tel}`, s.tel)) : te.append(el('span', 'miss', '電話還沒查到')); out.push(te);
+    const g = el('p'); g.append(link(`https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`, '在 Google 地圖打開')); out.push(g);
+    if (s.ev) out.push(el('h3', '', '有多熱門'), el('p', '', s.ev));
+    const sr = el('p', 'tk-src', `資料來源（${s.asof.replace('來源頁面沒標日期', '來源沒標日期')}）：`);
+    const us = [...new Set([...s.src, ...s.psrc])]; us.forEach((u, i) => { if (i) sr.append('、'); let h = u; try { h = new URL(u).hostname.replace(/^www\./, ''); } catch {} sr.append(link(u, h)); }); out.push(sr);
+    card.replaceChildren(...out); card.hidden = false; listbox.hidden = true; $('tk-side').scrollTop = 0;
+    if (!map.hasLayer(pins.get(s.id)!)) pins.get(s.id)!.addTo(map);
+    if (fly) map.setView([s.lat, s.lng], Math.max(map.getZoom(), 14));
+    mark(s.id); history.replaceState(null, '', `#${s.id}`);
+    if (small.matches) (fly ? $('tk-map') : card).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+  function close() { if (card.hidden) return; card.hidden = true; listbox.hidden = false; mark(0); $('tk-side').scrollTop = back; history.replaceState(null, '', location.pathname); }
+  $('tk-list').addEventListener('click', (e) => { const li = (e.target as HTMLElement).closest('li'); const s = li && spots.find((x) => x.id === +li.dataset.id!); if (s) open(s); });
+
+  apply(false); map.setView([35.69, 139.76], small.matches ? 11 : 12);
+  const want = spots.find((s) => String(s.id) === location.hash.slice(1)); if (want) open(want);
+</script>

@@ -9,5 +9,5 @@ const base = process.env.BASE_PATH || '/';
 export default defineConfig({
   site,
   base,
-  integrations: [sitemap()],
+  integrations: [sitemap({ customPages: [new URL(`${base.replace(/\/$/, '')}/3d/sensoji/`, site).href] })],
 });
