@@ -1,8 +1,8 @@
 /** 排行程：照位置分天、避開公休日、照建議時段和營業時間排順序。時間都是分鐘（0＝半夜 12 點）。 */
-import { isOff } from './spotinfo';
+import { isOff, MAYBE } from './spotinfo';
 import { AREAS, AIRS, AIRT, rail, isRail } from './stay';
 export { AREAS, AIRS };
-export interface Spot { k: string; n: string; i: string; a: number; o: number; m: number; r: string; u: string; h?: string[]; t?: number; b?: [string, number, number, string]; e?: number; must?: 1 }
+export interface Spot { k: string; n: string; i: string; a: number; o: number; m: number; r: string; u: string; h?: string[]; t?: number; b?: [string, number, number, string]; e?: number; p?: 1; must?: 1 }
 export interface Pt { k: string; n: string; a: number; o: number }
 /** 一段移動：by＝怎麼走，t＝幾分鐘；by2、t2＝另一版（大眾運輸或包車）；walk＝走得到 */
 export interface Leg { from: Pt; km: number; by: string; t: number; by2: string; t2: number; walk: boolean }
@@ -96,18 +96,18 @@ export function run(list: Spot[], day: number, o: Opt): { stops: Stop[]; head: N
     if (pick && !carry) { const g = leg(prev!, hs!); t += g.t; cost += g.t * 1.5; x.push({ p: hs!, air: false, at: t, end: t + BAG, leg: g, text: '回飯店拿行李' }); t += BAG; prev = hs; }
     const g = leg(prev!, home!); t += g.t; cost += g.t * 1.5; x.push({ p: home!, air: false, at: t, end: t + BAG, leg: g, text: '換到這裡住，先放行李' }); t += BAG; prev = home; moved = true;
   };
-  const near = (s: Spot) => km(s, home!) < km(s, hs!);
+  const near = (s: Spot) => km(s, home!) < km(s, hs!), drop = (p: Pt, s: Spot) => near(s) && leg(p, home!).t + leg(home!, s).t - leg(p, s).t <= 45; // 先去新飯店放行李會多繞 45 分鐘以上，就帶著走
   if (inn) {
     t = o.arr! + ENTRY; head.push({ p: o.inn!, air: true, at: o.arr!, end: t, text: `${o.f1 ?? '飛機'} ${hm(o.arr!)} 到，入境和領行李抓 ${dur(ENTRY)}` }); prev = o.inn;
     if (home && !o.car) { const g = leg(prev!, home); t += g.t; head.push({ p: home, air: false, at: t, end: t + BAG, leg: g, text: '先把行李放飯店', warn: t > 1435 ? NIGHT : undefined }); t += BAG; prev = home; }
   } else if (hs) {
-    const go1 = !moved && list.length > 0 && near(list[0]), early = list.length > 0 && !isAir(list[0]) && leg(hs, go1 ? home! : list[0]).t >= FAR; if (early) t = Math.max(Math.min(420, t), t - EARLY);
-    head.push({ p: hs, air: false, at: t, end: t, text: move ? (o.car ? '退房，行李放車上出發' : go1 ? '退房，帶行李出發' : list.length && km(list[0], hs) > 15 ? '退房，行李帶著走，到了先寄置物櫃' : '退房，行李先寄放飯店') : early ? '今天去遠的地方，早一點出門' : '從飯店出發' }); prev = hs;
-    if (go1) bagTo(head, false); else if (!moved && list.length && km(list[0], hs) > 15) carry = true; // 往外跑就不回來拿行李了
+    const go1 = !moved && list.length > 0 && drop(hs, list[0]), early = list.length > 0 && !isAir(list[0]) && leg(hs, go1 ? home! : list[0]).t >= FAR; if (early) t = Math.max(Math.min(420, t), t - EARLY);
+    head.push({ p: hs, air: false, at: t, end: t, text: move ? (o.car ? '退房，行李放車上出發' : go1 ? '退房，帶行李出發' : list.length && (near(list[0]) || km(list[0], hs) > 15) ? '退房，行李帶著走，到了先寄置物櫃' : '退房，行李先寄放飯店') : early ? '今天去遠的地方，早一點出門' : '從飯店出發' }); prev = hs;
+    if (go1) bagTo(head, false); else if (!moved && list.length && (near(list[0]) || km(list[0], hs) > 15)) carry = true; // 往外跑就不回來拿行李了
   }
   list.forEach((s, i) => {
-    const pre: Node[] = []; if (!moved && near(s)) bagTo(pre, true);
-    else if (!moved && !carry && km(s, hs!) > 15) { const g = leg(prev!, hs!); t += g.t; cost += g.t * 1.5; pre.push({ p: hs!, air: false, at: t, end: t + BAG, leg: g, text: '回飯店拿行李，後面帶著走，到了先寄置物櫃' }); t += BAG; prev = hs; carry = true; }
+    const pre: Node[] = []; if (!moved && drop(carry ? prev! : hs!, s)) bagTo(pre, true);
+    else if (!moved && !carry && (near(s) || km(s, hs!) > 15)) { const g = leg(prev!, hs!); t += g.t; cost += g.t * 1.5; pre.push({ p: hs!, air: false, at: t, end: t + BAG, leg: g, text: '回飯店拿行李，後面帶著走，到了先寄置物櫃' }); t += BAG; prev = hs; carry = true; }
     if (move && !isAir(s)) { if (near(s)) gone = true; else if (gone && km(s, home!) > 15) { bad += 200; } } // 換到新的地方以後，不再跑回舊的地方
     const w = open(s, wd), g = prev ? leg(prev, s) : undefined, mv = g?.t ?? 0, warn: string[] = []; let lunch: number | undefined;
     t += mv; if (i || !inn) ride += mv; if (inn && home && mv > 60) bad += mv; // bad：不能這樣排的程度，0 才算排得下
@@ -129,6 +129,7 @@ export function run(list: Spot[], day: number, o: Opt): { stops: Stop[]; head: N
     if (s.b?.[0] === 'open' && s.m >= FULL && w && at > w.o + 90) { warn.push('太晚到，玩不夠'); bad += at - w.o; }
     if (s.b && (s.b[0] === 'am' || s.b[0] === 'day') && w && at <= last && at > sunset(dateOf(o, day), s.a, s.o) - 15) { warn.push('到的時候天黑了，換個時間比較好'); cost += 400; bad += 200; }
     if (inn && mv > 90) cost += 400; // 剛到的那天不跑遠
+    if (!inn && !out && !move && home && wide(home) && km(s, home) > 22) cost += 400; // 在河口湖這種地方連住兩晚，那天留給附近，遠的排到換住宿那天
     if (s.e) warn.push('季節活動，先確認日期');
     let end = at + s.m; if (w && w.known && end > w.c && at <= last) end = w.c;
     const lost = at + s.m - end; if (lost > s.m * 0.3) { warn.push(`關門前只剩 ${dur(Math.max(0, end - at))}，不夠玩`); cost += 300 + lost * 3; bad += lost; }
@@ -203,11 +204,30 @@ function split(l: Spot[], caps: number[], o: Opt) {
 }
 /** 主程式：days＝0 代表自動決定天數；排太滿就多加一天再試 */
 export function plan(all: Spot[], days: number, o: Opt): { g: Spot[][]; x: Spot[] } {
-  if (o.homes?.length) return fit(makeStay(all, o), [], { ...o, n: o.homes.length + 1 }, true);
+  if (o.homes?.length) { const q = { ...o, n: o.homes.length + 1 }, f = fit(makeStay(all, o), [], q, true); return { g: settle(f.g, q), x: f.x }; }
   if (days) return fitDays(all, days, o);
   let D = first(all, o).length, b = fitDays(all, D, o); const can = (n: number) => b.x.filter((s) => reach(s, n, o)).length;
   for (let miss = 0; D < 14 && miss < 2 && can(D + 1); ) { D++; const q = fitDays(all, D, o); if (q.x.length < b.x.length) { b = q; miss = 0; } else miss++; }
   return b;
+}
+/** 河口湖、箱根連住兩晚：中間那天的遠景點搬到別天。搬進去太滿，就再把那天的一個景點往外推，最多推三次 */
+function settle(g0: Spot[][], o: Opt): Spot[][] {
+  let g = g0; const caps = g.map((_, d) => capOf(d, o)), t0 = Date.now(), memo = new Map<string, { l: Spot[]; c: number; b: number }>();
+  const ev = (l: Spot[], d: number) => { const k = d + l.map((s) => s.k).sort().join(); let v = memo.get(k); if (!v) { const w = order(l, d, o); memo.set(k, (v = { l: w.l, c: w.c, b: run(w.l, d, o).bad })); } return v; };
+  const sum = (q: Spot[][]) => q.reduce((n, l, d) => n + ev(l, d).c, 0) + fuss(q, o, caps);
+  g.forEach((_, d) => {
+    const h = to(o, d); if (!h || isIn(o, d) || isOut(o, d) || isMove(o, d) || !wide(h)) return;
+    for (const s of g[d].filter((s) => km(s, h) > 22 && !isAir(s))) {
+      let bc = sum(g) - 1, best: Spot[][] | undefined;
+      const go = (q: Spot[][], x: Spot, not: number, left: number) => q.forEach((l, b) => {
+        if (b === not || b === d || Date.now() - t0 > 1500 || l.some((y) => y.m >= FULL)) return; const y = [...l, x], e = ev(y, b), z = q.map((v, i) => (i === b ? e.l : v));
+        if (!e.b) { const c = sum(z); if (c < bc) { bc = c; best = z; } }
+        if (left) l.forEach((t) => { if (!isAir(t) && !t.must) { const w = ev(y.filter((v) => v !== t), b); if (!w.b) go(q.map((v, i) => (i === b ? w.l : v)), t, b, left - 1); } });
+      });
+      go(g.map((l, i) => (i === d ? l.filter((v) => v !== s) : l)), s, d, 3); if (best) g = best;
+    }
+  });
+  return g;
 }
 const fitDays = (all: Spot[], n: number, o: Opt) => { const g = make(all, n, o); while (g.length < n && all.length > g.length) g.splice(o.out && g.length > 1 ? g.length - 1 : g.length, 0, []); return fit(g, [], { ...o, n: g.length }, true); };
 const reach = (s: Spot, n: number, o: Opt) => Array.from({ length: n }, (_, d) => d).some((d) => !run([s], d, { ...o, n }).bad);
@@ -252,6 +272,32 @@ function fit(g0: Spot[][], x0: Spot[], o: Opt, full: boolean): { g: Spot[][]; x:
   if (full) g.forEach((q, d) => { const e = order(q, d, o); e.c = cost(e.l, d); if (e.c < v[d]) { g[d] = e.l; v[d] = e.c; } });
   if (air.length) g[n - 1].push(...air);
   return { g, x, c: v.reduce((a, b) => a + b, 0) + p + x.reduce((a, s) => a + worth(s), 0) };
+}
+/** 大城市以外的住宿區，附近看遠一點 */
+const wide = (h: Pt) => !['東京', '大阪', '京都・奈良', '名古屋・飛驒'].includes(AREAS.find((x) => x.k === h.k)?.g ?? '東京');
+/** 住的地方附近的景點，近的、必排的在前面 */
+export function around(h: Pt, pool: Spot[]): Spot[] {
+  const R = wide(h) ? 18 : 5, rank = (s: Spot) => km(h, s) - (s.p ? 8 : 0);
+  return pool.filter((s) => !isAir(s) && !s.e && km(h, s) <= R).sort((a, b) => rank(a) - rank(b)).filter((s, i, a) => !a.slice(0, i).some((x) => twin(x, s)));
+}
+const SNOW = /^富士山(五合目)?$|花之都公園/, snowy = (s: Spot, o: Opt) => SNOW.test(s.n) && !!o.date && [11, 0, 1, 2, 3].includes(o.date.getMonth()); // 冬天封路或沒有花，不主動推薦
+const twin = (a: Spot, b: Spot) => a.k === b.k || km(a, b) < 0.35; // 同一個地方換個名字
+/** 第 d 天還塞得下的附近景點，順的在前面；at 是插在第幾個 */
+export function spare(g: Spot[][], d: number, pool: Spot[], o: Opt): { s: Spot; l: Spot[]; c: number }[] {
+  const q = g[d], used = g.flat(); if (q.some((s) => s.m >= FULL || isAir(s)) || q.length > 6) return [];
+  const H = [from(o, d), to(o, d)].filter((h, i, a): h is Pt => !!h && a.indexOf(h) === i && !(isIn(o, d) && i === 0 && a[1] !== h)), r0 = run(q, d, o), c0 = r0.cost, len = new Map(r0.stops.map((t) => [t.s.k, t.end - t.at])); // 原本的景點不能被擠短
+  if (!H.length) return []; const cand = [...new Set(H.flatMap((h) => around(h, pool)))].filter((s) => s.m < 240 && !snowy(s, o) && !(s.t && MAYBE[s.t]?.[wdOf(o, d) ?? 9]) && !(lateK(s) && H.every((h) => leg(h, s).t > 35)) && !used.some((x) => twin(x, s)));
+  return cand.flatMap((s) => { let b: { s: Spot; l: Spot[]; c: number } | undefined; for (let i = 0; i <= q.length; i++) { const l = [...q.slice(0, i), s, ...q.slice(i)], x = run(l, d, o); if (!x.bad && x.stops.every((t) => t.end - t.at >= (len.get(t.s.k) ?? 0)) && (!b || x.cost - c0 < b.c)) b = { s, l, c: x.cost - c0 }; } return b && b.c < 330 ? [b] : []; }).sort((a, b) => a.c - (a.s.p ? 90 : 0) - b.c + (b.s.p ? 90 : 0));
+}
+/** 空半天以上的日子，補上附近的景點，排到下午五點左右 */
+export function fill(g0: Spot[][], pool: Spot[], o: Opt): { g: Spot[][]; add: Spot[] } {
+  const g = g0.map((q) => [...q]), add: Spot[] = [], end = (d: number) => { const x = run(g[d], d, o); return x.stops.length ? x.stops[x.stops.length - 1].end : (x.head[x.head.length - 1]?.end ?? 1440); };
+  g.forEach((q, d) => {
+    if (isOut(o, d) && q.length) return; const far = [from(o, d), to(o, d)].some((h) => h && wide(h)), room = () => (far && !isIn(o, d) ? g[d].length < 4 && g[d].reduce((n, s) => n + s.m, 0) < 420 : i ? end(d) < 990 : end(d) <= 930); let i = 0; // 住在河口湖、箱根這種地方，就是要玩附近，一天排到四個
+    for (; i < 4 && room(); i++) { const e0 = Math.max(end(d), 1110), z = spare(g, d, pool.filter((s) => !add.some((x) => twin(x, s))), o).find((y) => { const x = run(y.l, d, o).stops; return x[x.length - 1].end <= e0; }); if (!z) break; g[d] = z.l; add.push(z.s); }
+    if (i) { const l = order(g[d], d, o).l; if (!run(l, d, o).bad) g[d] = l; }
+  });
+  return { g, add };
 }
 /** 不選天數時，先估要幾天 */
 function first(all: Spot[], o: Opt): Spot[][] {

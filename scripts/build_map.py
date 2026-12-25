@@ -309,6 +309,7 @@ def pack(R,A,i,p):
     o=dict(k=p['id'],n=p['s'],i=p['i'],a=p['lat'],o=p['lng'],m=p['m'],b=best(p['name'],p.get('t')),r=f"{R['name']}・{A['name']}" if A['name'] not in R['name'] else R['name'],u=f"{R['id']}/{A['id']}/#p{i+1}")
     if not o['b']: del o['b']
     if p.get('e'): o['e']=1
+    if p.get('t') and t1[p['t']]['lv']=='必排': o['p']=1
     if p.get('t'): o['h']=t1[p['t']]['h'] if len(set(t1[p['t']]['h']))>1 else t1[p['t']]['h'][:1]; o['t']=p['t']
     return o
 P_=[pack(R,A,i,p) for R in out['regions'] for A in R['areas'] for i,p in enumerate(A['places'])]; assert len({x['k'] for x in P_})==len(P_)
