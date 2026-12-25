@@ -9,5 +9,5 @@ const base = process.env.BASE_PATH || '/';
 export default defineConfig({
   site,
   base,
-  integrations: [sitemap({ customPages: ['sensoji', 'skytree', 'shibuya'].map((s) => new URL(`${base.replace(/\/$/, '')}/3d/${s}/`, site).href) })],
+  integrations: [sitemap({ customPages: ['sensoji', 'skytree', 'shibuya', 'kiyomizu'].map((s) => new URL(`${base.replace(/\/$/, '')}/3d/${s}/`, site).href) })],
 });

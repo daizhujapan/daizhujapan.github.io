@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>清水寺 3D 模型：從清水坂走到清水舞台｜大豆的1000個日本問題</title>
+<meta name="description" content="可以自己轉動、放大的清水寺 3D 模型。看哪裡不用買票、最經典的照片要站在哪裡拍，還能照參觀路線走一圈。">
+<link rel="canonical" href="https://japan1000.com/3d/kiyomizu/">
+<link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+<meta name="theme-color" content="#14223f">
+<meta property="og:type" content="website"><meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="清水寺 3D 模型：從清水坂走到清水舞台"><meta property="og:description" content="自己轉、自己走。哪裡不用買票、哪裡最好拍，先看一遍再出發。">
+<meta property="og:url" content="https://japan1000.com/3d/kiyomizu/"><meta property="og:image" content="https://japan1000.com/3d/kiyomizu/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="fetch" href="k/m0.bin" crossorigin>
+<style>
+@font-face{font-family:'Daizhu Head';font-weight:700 900;font-display:swap;src:url(../../fonts/head-a.woff2) format('woff2')}
+:root{color-scheme:light;--sign:#ffcd2e;--ink:#14223f;--ink2:#3d4a66;--line:#d9dfe9;--mist:#f3f6fa;--sans:-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Noto Sans CJK TC','Microsoft JhengHei',system-ui,sans-serif;--head:'Daizhu Head',var(--sans)}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{font:400 17px/1.65 var(--sans);color:var(--ink);background:#b9cadb;overflow:hidden;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #1c62c4;outline-offset:2px}
+#app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) 400px}
+#view{position:relative;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#c:active{cursor:grabbing}
+.top{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.top>*{pointer-events:auto}
+.tl{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;background:var(--ink);color:#fff;border:0;border-radius:8px;font-weight:700;font-size:16px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.tools .tl{background:#fff;color:var(--ink)}.tools .tl[aria-pressed=true],.tools .tl[aria-expanded=true]{background:var(--sign)}
+.pop{position:absolute;right:12px;top:calc(64px + env(safe-area-inset-top));width:min(340px,calc(100% - 24px));background:#fff;border-radius:12px;padding:12px 16px 10px}
+.pop label{display:flex;justify-content:space-between;font-weight:700}.pop p{margin:0;font-size:15px;color:var(--ink2)}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink);touch-action:none;cursor:pointer}
+#labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;left:0;top:0;pointer-events:auto;border:0;background:rgba(20,34,63,.88);color:#fff;font-weight:700;font-size:16px;line-height:1.3;padding:6px 12px;border-radius:8px;white-space:nowrap;cursor:pointer}
+.lab::after{content:'';position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:rgba(20,34,63,.88);border-bottom:0}
+#legend{position:absolute;left:12px;bottom:12px;background:#fff;border-radius:10px;padding:8px 14px;font-weight:700;display:flex;gap:16px;font-size:16px}
+#legend span::before{content:'';display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;background:var(--k);vertical-align:-1px}
+#panel{background:#fff;display:flex;flex-direction:column;min-height:0;border-left:6px solid var(--sign)}
+#panel h1{font:900 24px/1.3 var(--head);margin:0;padding:18px 20px 12px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 20px 14px;border-bottom:1px solid var(--line);position:relative}
+.chip{flex:none;min-height:44px;padding:0 13px;border:2px solid var(--line);background:#fff;border-radius:8px;font-weight:700;font-size:16px;cursor:pointer;white-space:nowrap}
+.chip:hover{background:var(--mist)}.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#info{flex:1;overflow-y:auto;padding:16px 20px 8px;overscroll-behavior:contain}
+#info h2{font:900 22px/1.35 var(--head);margin:0 0 6px}
+#key{font-weight:700;margin:0 0 8px;font-size:18px;line-height:1.55}#more{margin:0 0 10px}
+#li{margin:0 0 12px;padding:0;list-style:none}#li li{padding:7px 0 7px 14px;border-top:1px solid var(--line);position:relative}#li li::before{content:'';position:absolute;left:0;top:15px;width:5px;height:12px;border-radius:2px;background:var(--sign)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:2px solid var(--ink);border-radius:8px;background:#fff;font-weight:700;text-decoration:none;color:var(--ink);cursor:pointer}
+.btn:disabled{opacity:.35;cursor:default}.btn-ink{background:var(--ink);color:#fff}.btn-y{background:var(--sign)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.nav{padding:10px 20px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.nav{grid-template-columns:1fr 1fr}.nav .w{grid-column:1/-1;order:3;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+details{font-size:15px;color:var(--ink2);margin:4px 0 14px;border-top:1px solid var(--line)}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}details p{margin:0 0 10px;overflow-wrap:anywhere}details a{color:inherit}
+#load{position:fixed;inset:0;z-index:20;background:var(--sign);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+#load b{font:900 clamp(34px,8vw,60px)/1.2 var(--head)}#load p{margin:0;font-weight:700;max-width:24em}
+.track{width:min(320px,80vw);height:12px;border-radius:6px;background:#fff;overflow:hidden}#bar{height:100%;background:var(--ink);transform-origin:0 0;transform:scaleX(0)}
+.wide #app{grid-template-columns:minmax(0,1fr) 0}.wide #panel{display:none}
+@media(max-width:860px){
+#app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+#panel{border-left:0;border-top:5px solid var(--sign);height:min(46dvh,400px)}
+#panel h1{display:none}
+#chips{flex-wrap:nowrap;overflow-x:auto;padding:10px 14px;scrollbar-width:none;flex:none}#chips::-webkit-scrollbar{display:none}
+#info{padding:12px 16px 4px}#info h2{font-size:21px}
+.nav{padding:8px 14px calc(8px + env(safe-area-inset-bottom));grid-template-columns:auto 1fr auto}.nav .w{grid-column:auto;order:0;grid-template-columns:1fr}.nav #next{order:1}.nav #walk{display:none}
+.nav .btn{padding:0 13px}#prev{order:-1}
+.wide #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.lab{font-size:15px;padding:5px 10px}.tl{padding:0 10px;font-size:15px}.tools,.top{gap:6px}.top{left:10px;right:10px}
+}
+@media(max-width:860px) and (orientation:landscape){#app{grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr)}#panel{height:auto;border-top:0;border-left:5px solid var(--sign)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app">
+<main id="view"><canvas id="c" aria-label="清水寺 3D 模型。拖曳轉動，滾輪或雙指縮放，方向鍵移動"></canvas><div id="labs"></div>
+<div class="top"><a class="tl" href="../../map/kansai/kyoto/">回地圖</a><div class="tools"><button class="tl" id="bTime" type="button" aria-expanded="false">時間</button><button class="tl" id="bZone" type="button" aria-pressed="false">買票區</button><button class="tl" id="bLab" type="button" aria-pressed="true">地名</button><button class="tl" id="bFull" type="button" aria-pressed="false">放大</button></div></div>
+<div class="pop" id="time" hidden><label for="hour"><span>幾點的清水寺</span><span id="hourT">10:00</span></label><input id="hour" type="range" min="6" max="18" step="0.0833" value="10"><p>11月下旬的太陽位置，大約6點半日出、4點45分日落。</p></div>
+<div id="legend" hidden><span style="--k:#35c46a">免費</span><span style="--k:#ffcd2e">要買票</span></div>
+</main>
+<section id="panel" aria-label="景點說明"><h1>清水寺，自己走一圈</h1><div id="chips" role="group" aria-label="選景點"></div>
+<div id="info"><h2 id="ttl"></h2><p id="key"></p><p id="more"></p><ul id="li"></ul><div class="acts"><button class="btn btn-y" id="act" type="button" hidden>幫祂轉頭</button><a class="btn btn-ink" id="vid" href="https://youtu.be/30GDRDl7ylA" target="_blank" rel="noopener">看影片這一段</a><a class="btn" href="../../videos/kiyomizudera-3d-guide/">看文字介紹</a></div>
+<details><summary>資料來源與出處</summary>
+<p>票價和時間是2026年12月查的，出發前請再看<a href="https://www.kiyomizudera.or.jp/">清水寺官網</a>。模型是大豆自製示意，建築細節、店家和樹跟現場會有出入。</p>
+<p>地形、空照圖：出典 <a href="https://maps.gsi.go.jp/development/ichiran.html">國土地理院</a>（標高、空中寫真）加工製作。建築平面與道路：© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>。</p>
+<p>模型上的木紋、石材、扁額、佛像與法器取自 Wikimedia Commons 的照片，經裁切、去背、調色：Nekosuki（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant">CC BY-SA 4.0</a>）<a href="https://commons.wikimedia.org/wiki/File:Kiyomizu-dera_National_Treasure_World_heritage_Kyoto_%E5%9B%BD%E5%AE%9D%E3%83%BB%E4%B8%96%E7%95%8C%E9%81%BA%E7%94%A3_%E6%B8%85%E6%B0%B4%E5%AF%BA_%E4%BA%AC%E9%83%BD198.JPG">照片1</a>、<a href="https://commons.wikimedia.org/wiki/File:Kiyomizu-dera_National_Treasure_World_heritage_Kyoto_%E5%9B%BD%E5%AE%9D%E3%83%BB%E4%B8%96%E7%95%8C%E9%81%BA%E7%94%A3_%E6%B8%85%E6%B0%B4%E5%AF%BA_%E4%BA%AC%E9%83%BD24.JPG">照片2</a>、<a href="https://commons.wikimedia.org/wiki/File:Kiyomizu-dera_National_Treasure_World_heritage_Kyoto_%E5%9B%BD%E5%AE%9D%E3%83%BB%E4%B8%96%E7%95%8C%E9%81%BA%E7%94%A3_%E6%B8%85%E6%B0%B4%E5%AF%BA_%E4%BA%AC%E9%83%BD58.jpg">照片3</a>；Zairon（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant">CC BY-SA 4.0</a>）<a href="https://commons.wikimedia.org/wiki/File:Kyoto_Tempel_Kiyomizu-dera_22.jpg">照片1</a>、<a href="https://commons.wikimedia.org/wiki/File:Kyoto_Kiyumizu-dera_Haupthalle_Innen_Altar_4.jpg">照片2</a>；Mike Peel（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant">CC BY-SA 4.0</a>）<a href="https://commons.wikimedia.org/wiki/File:At_Kyoto_2024_181.jpg">照片1</a>、<a href="https://commons.wikimedia.org/wiki/File:At_Kyoto_2024_456.jpg">照片2</a>、<a href="https://commons.wikimedia.org/wiki/File:At_Kyoto_2024_180.jpg">照片3</a>；DXR（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant">CC BY-SA 4.0</a>）<a href="https://commons.wikimedia.org/wiki/File:Nio-mon,_Kiyomizu-dera_Temple,_Kyoto,_West_view_20190416_1.jpg">照片</a>；Martin Falbisoner（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant">CC BY-SA 4.0</a>）<a href="https://commons.wikimedia.org/wiki/File:Kiyomizu-dera,_Kyoto,_November_2016_-01.jpg">照片</a>；Cun Cun（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant">CC BY-SA 4.0</a>）<a href="https://commons.wikimedia.org/wiki/File:Zuigudo_Kiyomizu-Dera,_June_2019.jpg">照片</a>；Andy king50（<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.zh-hant">CC BY-SA 3.0</a>）<a href="https://commons.wikimedia.org/wiki/File:Kiyomizu-dera_beams2.JPG">照片</a>；Mti（<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.zh-hant">CC BY-SA 3.0</a>）<a href="https://commons.wikimedia.org/wiki/File:Kiyomizu-dera_in_2013-5-2_No,12.JPG">照片</a>；Don Ramey Logan（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant">CC BY 4.0</a>）<a href="https://commons.wikimedia.org/wiki/File:Jizo_statues_Old_Town_Kyoto_Japan_Don_Ramey_Logan.jpg">照片</a>；HAGAT hOMSZE（<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.zh-hant">CC0</a>）<a href="https://commons.wikimedia.org/wiki/File:JP_%E6%97%A5%E6%9C%AC_Japan_%E4%BA%AC%E9%83%BD_Kyoto_%E6%9D%B1%E5%B1%B1%E5%8D%80_Higashiyama-ku_%E6%B8%85%E6%B0%B4%E5%AF%BA_Kiyomizu-dera_Temple_terrace_view_morning_June_2026_N13P_218.jpg">照片1</a>、<a href="https://commons.wikimedia.org/wiki/File:JP_%E6%97%A5%E6%9C%AC_Japan_%E4%BA%AC%E9%83%BD_Kyoto_%E6%9D%B1%E5%B1%B1%E5%8D%80_Higashiyama-ku_%E6%B8%85%E6%B0%B4%E5%AF%BA_Kiyomizu-dera_Temple_terrace_view_morning_June_2026_N13P_211.jpg">照片2</a>、<a href="https://commons.wikimedia.org/wiki/File:JP_%E6%97%A5%E6%9C%AC_Japan_%E4%BA%AC%E9%83%BD_Kyoto_%E6%9D%B1%E5%B1%B1%E5%8D%80_Higashiyama-ku_%E6%B8%85%E6%B0%B4%E5%AF%BA_Kiyomizu-dera_Temple_terrace_view_morning_June_2026_N13P_238.jpg">照片3</a>、<a href="https://commons.wikimedia.org/wiki/File:JP_%E6%97%A5%E6%9C%AC_Japan_%E4%BA%AC%E9%83%BD_Kyoto_%E6%9D%B1%E5%B1%B1%E5%8D%80_Higashiyama-ku_%E6%B8%85%E6%B0%B4%E5%AF%BA_Kiyomizu-dera_Temple_red_house_morning_0920am_June_2026_N13P_18.jpg">照片4</a>、<a href="https://commons.wikimedia.org/wiki/File:JP_%E6%97%A5%E6%9C%AC_Japan_%E4%BA%AC%E9%83%BD_Kyoto_%E6%9D%B1%E5%B1%B1%E5%8D%80_Higashiyama-ku_%E6%B8%85%E6%B0%B4%E5%AF%BA_Kiyomizu-dera_Temple_Main_Hall_0809am_morning_June_2026_N13P_09.jpg">照片5</a>、<a href="https://commons.wikimedia.org/wiki/File:JP_%E6%97%A5%E6%9C%AC_Japan_%E4%BA%AC%E9%83%BD_Kyoto_%E6%9D%B1%E5%B1%B1%E5%8D%80_Higashiyama-ku_%E6%B8%85%E6%B0%B4%E5%AF%BA_Kiyomizu-dera_Temple_Main_Hall_0809am_morning_June_2026_N13P_07.jpg">照片6</a>。改作後的圖片沿用原本的授權。</p>
+<p>程式使用 <a href="https://threejs.org/">three.js</a>（MIT）、<a href="https://github.com/zeux/meshoptimizer">meshoptimizer</a>（MIT）、<a href="https://github.com/101arrowz/fflate">fflate</a>（MIT）。</p></details></div>
+<div class="nav"><button class="btn" id="prev" type="button">上一站</button><div class="w"><button class="btn btn-y" id="play" type="button" aria-pressed="false">照路線走一圈</button><input id="walk" type="range" min="24" max="376" step="0.25" value="24" aria-label="參觀路線走到哪裡"></div><button class="btn" id="next" type="button">下一站</button></div></section>
+</div>
+<div id="load"><b>清水寺</b><p>正在把舞台搭起來，第一次大約 9 MB</p><div class="track"><div id="bar"></div></div><p id="pct">0%</p></div>
+<script type="module" src="app.js"></script>
+</body></html>
