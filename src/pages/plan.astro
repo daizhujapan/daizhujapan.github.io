@@ -46,6 +46,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
     <div class="pl-mode" role="group" aria-label="移動方式"><button type="button" data-m="" aria-pressed="true">大眾運輸版</button><button type="button" data-m="car" aria-pressed="false">包車版</button></div>
     <div id="pl-map" class="pl-map" role="region" aria-label="行程地圖"></div>
     <div id="pl-beds" class="pl-beds" hidden></div>
+    <section id="pl-left" class="pl-left" hidden aria-labelledby="pl-lh"><h3 id="pl-lh"></h3><p id="pl-lp"></p><ul id="pl-ll"></ul><p id="pl-la" class="pl-act"><button type="button" id="pl-all" class="btn btn-ink">全部都想去，幫我算要幾天</button></p><p id="pl-lm" class="pl-soft" role="status" hidden></p></section>
     <div id="pl-days-out"></div>
     <div class="notice pl-note">
       <p>移動時間是用兩地距離估的，只能抓個大概：大眾運輸含走到車站和等車，包車含上下車和市區塞車。出發前請按「查路線」看實際時間。</p>
@@ -54,6 +55,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
       <p>Trip.com 是推廣連結，你透過它訂機票或飯店，我們會有分潤；日期要在 Trip.com 上自己選。Booking.com 不是推廣連結，會自動帶入日期。</p>
       <p>航班時間來自<a href={href('/flights/')}>交通部的定期航班資料</a>，2026 年 12 月 24 日整理。航空公司會改班表，訂票和出發前請看航空公司官網。</p>
       <p>包車一天的時數和超時費，各家車行不一樣，訂車前先問清楚。</p>
+      <p>一天最晚排到晚上 9 點半回到住的地方，看夜景那天到 10 點。中午和晚上各留 1 小時吃飯。排不下的景點會另外列出來，不會硬塞。</p>
       <p>停留時間是預設值，可以自己改。寫「營業時間還沒查到」的，去之前請先確認。國定假日和年末年初，公休常常會變。</p>
     </div>
   </section>
@@ -85,7 +87,10 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   .pl-si { margin: 6px 0 0; line-height: 1.6; } .pl-si a, .pl-stay .pl-act a, .pl-beds a { display: inline-flex; align-items: center; min-height: 44px; }
   .pl-stay .pl-act { margin-top: 12px; }
   .pl-beds { margin: 20px 0 0; padding: 14px 18px; border: 2.5px solid var(--ink); border-radius: 14px; } .pl-beds h3 { margin: 0 0 4px; font-size: 1.14rem; font-weight: 800; } .pl-beds ul { list-style: none; margin: 0; padding: 0; } .pl-beds li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
-  @media (max-width: 520px) { .pl-stay .pl-act .btn { flex: 1 1 100%; } }
+  .pl-left { margin: 20px 0 0; padding: 16px 18px; border: 2.5px solid #a85d00; border-radius: 14px; background: #fff8ea; } .pl-left h3 { margin: 0; font-size: 1.2rem; font-weight: 800; } .pl-left p { margin: 4px 0 0; line-height: 1.6; }
+  .pl-left ul { list-style: none; margin: 8px 0 12px; padding: 0; } .pl-left li { display: flex; align-items: center; gap: 8px 14px; padding: 8px 0; border-top: 1px solid #ecd9b4; } .pl-left li div { flex: 1; min-width: 0; line-height: 1.5; } .pl-left li b { display: block; } .pl-left li svg { flex: none; width: 36px; height: 36px; overflow: visible; }
+  .pl-left li button { flex: none; min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-weight: 700; cursor: pointer; }
+  @media (max-width: 520px) { .pl-left .btn { flex: 1 1 100%; } .pl-stay .pl-act .btn { flex: 1 1 100%; } }
   .pl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 44px 0 16px; }
   .pl-mode { display: grid; grid-template-columns: 1fr 1fr; max-width: 420px; margin: 0 0 16px; border: 2.5px solid var(--ink); border-radius: 12px; overflow: hidden; }
   .pl-mode button { min-height: 50px; border: 0; background: #fff; font-weight: 700; cursor: pointer; }
@@ -126,7 +131,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   import L from 'leaflet';
   import 'leaflet/dist/leaflet.css';
   import { getWant, setWant } from '../lib/want';
-  import { plan, run, pick, from, to, wdOf, hm, dur, order, AIRS, type Spot, type Opt, type Pt, type Leg, type Node as Base } from '../lib/plan';
+  import { plan, why, run, pick, from, to, wdOf, hm, dur, order, AIRS, type Spot, type Opt, type Pt, type Leg, type Node as Base } from '../lib/plan';
   import { AREAS, GROUPS, book } from '../lib/stay';
   import { hotel, air } from '../lib/trip';
   import { fly, near, shift, wd, say as fsay, TW, type Table } from '../lib/flights';
@@ -145,11 +150,12 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   const segs = (l: string[]) => l.reduce((r: { k: string; n: number }[], k) => { const z = r[r.length - 1]; if (z?.k === k) z.n++; else r.push({ k, n: 1 }); return r; }, []);
   let touched = false; // 自己調整過順序，就不要自動重排
   let icons: Record<string, string> = {}; const P = new Map<string, Spot>();
-  let R: Spot[][] = []; const stay: Record<string, number> = {}, opened = new Set<string>();
+  let R: Spot[][] = [], X: Spot[] = []; const must = new Set<string>(); // X 排不下的，must 一定要去的
+  const stay: Record<string, number> = {}, opened = new Set<string>();
   const ico = (i: string) => { const s = el('span'); s.innerHTML = `<svg viewBox="-3 -3 106 106" aria-hidden="true">${icons[i] ?? ''}</svg>`; return s.firstElementChild!; };
   const opt = (): Opt => { const d = date.value.split('-').map(Number); return { home: multi() ? undefined : area(H[0]), homes: multi() ? H.map((k) => area(k)!) : undefined, inn: pt(AIRS, inn.value), arr: mins(arr.value, 720), out: pt(AIRS, out.value), dep: mins(dep.value, 1020), f1: (inn.value && fsel[0]) || undefined, f2: (out.value && fsel[1]) || undefined, n: R.length, car: mode.value === 'car', start: +start.value, end: +start.value + 600, date: d.length === 3 && d[0] ? new Date(d[0], d[1] - 1, d[2]) : undefined }; };
   const want = () => getWant().map((k) => P.get(k)).filter((x): x is Spot => !!x);
-  const cur = (s: Spot): Spot => ({ ...s, m: stay[s.k] ?? s.m });
+  const cur = (s: Spot): Spot => ({ ...s, m: stay[s.k] ?? s.m, ...(must.has(s.k) && { must: 1 as const }) });
   /** 起點終點存成一串：住宿.去程機場.分.回程機場.分 */
   const bases = () => [multi() ? segs(H).map((x) => `${x.k}~${x.n}`).join(',') : H[0], inn.value, inn.value && mins(arr.value, 720), out.value, out.value && mins(dep.value, 1020)].join('.');
   const clock = (n: string) => `${String(Math.floor(+n / 60) % 24).padStart(2, '0')}:${String(+n % 60).padStart(2, '0')}`;
@@ -159,11 +165,11 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   const PAD = () => { while (R.length < fixed()) R.splice(out.value && R.length > 1 ? R.length - 1 : R.length, 0, []); };
   const tidy = () => { if (!R.flat().length) { R = []; return; } if (fixed()) { PAD(); return; } R = R.filter((q, i) => q.length || (!!inn.value && i === 0) || (!!out.value && i === R.length - 1)); };
   const KEEP = 'jp-plan';
-  function save() { try { localStorage.setItem(KEEP, JSON.stringify({ d: date.value, n: days.value, s: start.value, c: mode.value, b: bases(), f: [tw.value, ...fsel], r: R.map((q) => q.map((s) => s.k)), m: stay })); } catch {} }
+  function save() { try { localStorage.setItem(KEEP, JSON.stringify({ d: date.value, n: days.value, s: start.value, c: mode.value, b: bases(), f: [tw.value, ...fsel], r: R.map((q) => q.map((s) => s.k)), x: X.map((s) => s.k), u: [...must], m: stay })); } catch {} }
 
   function chips() {
     const w = want(); $('pl-n').textContent = w.length ? `${w.length} 個` : ''; $('pl-empty').hidden = w.length > 0; $('pl-set').hidden = !w.length; $('pl-clear').hidden = !w.length;
-    $('pl-list').replaceChildren(...w.map((s) => { const li = el('li'), b = el('button', 'pl-x', '×') as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', `拿掉${s.n}`); b.onclick = () => { setWant(getWant().filter((k) => k !== s.k)); chips(); if (R.length) { R = R.map((q) => q.filter((x) => x.k !== s.k)); tidy(); show(); } }; li.append(ico(s.i), s.n, b); return li; }));
+    $('pl-list').replaceChildren(...w.map((s) => { const li = el('li'), b = el('button', 'pl-x', '×') as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-label', `拿掉${s.n}`); b.onclick = () => { setWant(getWant().filter((k) => k !== s.k)); X = X.filter((x) => x.k !== s.k); must.delete(s.k); chips(); if (R.length) { R = R.map((q) => q.filter((x) => x.k !== s.k)); tidy(); show(); } }; li.append(ico(s.i), s.n, b); return li; }));
   }
   let map: L.Map | undefined, layer: L.LayerGroup | undefined;
   function drawMap() {
@@ -180,9 +186,9 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   const dir = (a: Spot, b: Spot, m: string) => `https://www.google.com/maps/dir/?api=1&origin=${a.a},${a.o}&destination=${b.a},${b.o}&travelmode=${m}`;
   const HOUSE = '<svg viewBox="-3 -3 106 106" aria-hidden="true"><g stroke="#14223f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"><path d="M20 46 L20 90 L80 90 L80 46" fill="#fff3d6"/><path d="M8 50 L50 14 L92 50 Z" fill="#e8604c"/><path d="M41 90 L41 68 Q50 58 59 68 L59 90 Z" fill="#8fc7ea"/><circle cx="50" cy="38" r="5" fill="#ffd34d"/></g></svg>';
   /** 兩站中間的移動 */
-  function mvRow(g: Leg, to: Pt, car?: boolean, lunch?: number) {
+  function mvRow(g: Leg, to: Pt, car?: boolean, lunch?: number, dinner?: number) {
     const m = el('li', 'pl-mv'); m.append(el('b', '', `${g.by}約 ${dur(g.t)}`)); if (g.km < 350 && !(g.by === g.by2)) m.append(el('span', 'pl-soft', `${g.by2}約 ${dur(g.t2)}`));
-    const a = el('a', '', '查路線') as HTMLAnchorElement; a.href = dir(g.from as Spot, to as Spot, g.walk ? 'walking' : car ? 'driving' : 'transit'); a.target = '_blank'; a.rel = 'noopener'; m.append(a); if (lunch) m.append(el('span', '', '這中間吃午餐，留 1 小時')); return m;
+    const a = el('a', '', '查路線') as HTMLAnchorElement; a.href = dir(g.from as Spot, to as Spot, g.walk ? 'walking' : car ? 'driving' : 'transit'); a.target = '_blank'; a.rel = 'noopener'; m.append(a); if (lunch) m.append(el('span', '', '這中間吃午餐，留 1 小時')); if (dinner) m.append(el('span', '', '這中間吃晚餐，留 1 小時')); return m;
   }
   /** 起點、終點（住宿、機場） */
   function baseRow(b: Base) {
@@ -241,11 +247,17 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
     }));
     if (was !== undefined) box.querySelector<HTMLElement>(`[data-i="${was}"]`)?.focus({ preventScroll: true });
   }
+  /** 排不下的景點：講原因，可以指定一定要去 */
+  function left(o: Opt) {
+    $('pl-left').hidden = !X.length; $('pl-lm').hidden = true; if (!X.length) return;
+    $('pl-lh').textContent = `有 ${X.length} 個景點排不下`; $('pl-lp').textContent = '硬塞會太趕，或到的時候已經關門，所以先放在這裡。很想去的按「一定要去」，會重新排，換掉別的。'; $('pl-la').hidden = R.length >= 14;
+    $('pl-ll').replaceChildren(...X.map((s) => { const li = el('li'), d = el('div'), b = el('button', '', '一定要去') as HTMLButtonElement; d.append(el('b', '', s.n), el('span', 'pl-soft', why(cur(s), R.length, o))); b.type = 'button'; b.setAttribute('aria-label', `一定要去${s.n}`); b.onclick = () => { must.add(s.k); make(); $('pl-title').scrollIntoView({ block: 'start' }); }; li.append(ico(s.i), d, b); return li; }));
+  }
   const say = (t: string) => { const m = $('pl-smsg'); m.textContent = t; m.hidden = !t; };
   const WHEN: Record<string, string> = { am: '早上去', day: '白天去', pm: '下午去', lunch: '中午去', dinner: '當晚餐', sunset: '傍晚去', night: '晚上去', open: '開園就去' };
   function show() {
     const o = opt(), box = $('pl-days-out'); $('pl-out').hidden = !R.length; if (!R.length) { save(); return; }
-    $('pl-title').textContent = `排好了，${R.length} 天 ${R.flat().length} 個景點`; beds(o);
+    $('pl-title').textContent = `排好了，${R.length} 天 ${R.flat().length} 個景點`; beds(o); left(o);
     box.replaceChildren(...R.map((q, d) => {
       const r = run(q.map(cur), d, o), sec = el('section', 'pl-day'); sec.style.setProperty('--d', C[d % C.length]);
       const h = el('h3', '', `第 ${d + 1} 天`); h.append(el('small', '', [dayName(d, o), r.stops.length || r.head.length ? `大約 ${hm((r.head[0] ?? r.stops[0]).at)} 到 ${hm(r.end)}` : ''].filter(Boolean).join('　'))); sec.append(h);
@@ -253,7 +265,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
       const put = (b: Base) => { if (b.leg) ul.append(mvRow(b.leg, b.p, o.car)); ul.append(baseRow(b)); }; r.head.forEach(put);
       if (!q.length) ul.append(el('li', 'pl-mv', (o.inn && d === 0) || (o.out && d === R.length - 1) ? '這天只排了交通' : '這天沒有排景點，可以自由安排'));
       r.stops.forEach((t, i) => {
-        t.pre?.forEach(put); if (t.leg) ul.append(mvRow(t.leg, t.s, o.car, t.lunch));
+        t.pre?.forEach(put); if (t.leg) ul.append(mvRow(t.leg, t.s, o.car, t.lunch, t.dinner));
         const li = el('li', 'pl-st'), ic = el('span', 'pl-ic'), b = el('div'); ic.append(ico(t.s.i));
         const h4 = el('h4'), a = el('a', '', t.s.n) as HTMLAnchorElement; a.href = `/map/${t.s.u}`; h4.append(a);
         b.append(el('p', 'pl-tm', `${hm(t.at)}–${hm(t.end)}`), h4, el('p', 'pl-soft', stay[t.s.k] ? `停留 ${dur(t.s.m)}` : `建議停留 ${dur(t.s.m)}`));
@@ -268,6 +280,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
         mv.onchange = () => { touched = true; const n = +mv.value, s = q[i]; q.splice(i, 1); if (n === R.length) R.splice(out.value ? R.length - 1 : R.length, 0, [s]); else R[n] = order([...R[n], s].map(cur), n, o).l.map((x) => P.get(x.k)!); tidy(); show(); };
         const sw = (j: number) => () => { touched = true; [q[i], q[j]] = [q[j], q[i]]; show(); };
         ed.append(bt('↑', '往前移：', sw(i - 1), i === 0), bt('↓', '往後移：', sw(i + 1), i === q.length - 1), sel, mv, bt('拿掉', '拿掉', () => { setWant(getWant().filter((k) => k !== t.s.k)); q.splice(i, 1); tidy(); chips(); show(); }));
+        if (must.has(t.s.k)) ed.append(bt('不用一定去', '不用一定去', () => { must.delete(t.s.k); make(); }));
         const dt = el('details', 'pl-dt') as HTMLDetailsElement; dt.append(el('summary', '', '調整'), ed); if (opened.has(t.s.k)) dt.open = true; dt.ontoggle = () => { dt.open ? opened.add(t.s.k) : opened.delete(t.s.k); };
         b.append(dt); li.append(ic, b); ul.append(li);
       });
@@ -275,29 +288,31 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
     }));
     drawMap(); save();
   }
-  function make() { touched = false; R = plan(want().map(cur), fixed(), opt()).map((q) => q.map((s) => P.get(s.k)!)); tidy(); if (!fixed()) flights(); show(); }
+  function make() { touched = false; const z = plan(want().map(cur), fixed(), opt()); R = z.g.map((q) => q.map((s) => P.get(s.k)!)); X = z.x.map((s) => P.get(s.k)!); tidy(); if (!fixed()) flights(); show(); }
   function go() { make(); $('pl-out').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
   $('pl-go').onclick = go;
-  $('pl-pick').onclick = (e) => {
-    const b = e.currentTarget as HTMLButtonElement; b.disabled = true; say('正在比較住哪幾區比較順，大約幾秒');
+  function choose(b: HTMLButtonElement, n: number, tell: (t: string) => void, done?: () => void) {
+    b.disabled = true; tell('正在比較住哪幾區比較順，大約幾秒');
     setTimeout(() => {
-      const l = pick(want().map(cur), fixed(), opt()); b.disabled = false;
-      if (!l.length) { say('只玩一天不用住，選兩天以上再試'); return; }
-      days.value = String(l.length + 1); H = l.map((x) => x.k); stays(); make();
-      say(`建議住 ${segs(H).map((x) => `${area(x.k)!.n} ${x.n} 晚`).join('、')}。行程已經照這樣排好，可以自己改`);
+      const l = pick(want().map(cur), n, opt()); b.disabled = false;
+      if (!l.length) { tell('只玩一天不用住，選兩天以上再試'); return; }
+      days.value = String(l.length + 1); H = l.map((x) => x.k); stays(); make(); done?.();
+      say(`${n ? '' : `要玩 ${l.length + 1} 天。`}建議住 ${segs(H).map((x) => `${area(x.k)!.n} ${x.n} 晚`).join('、')}。行程已經照這樣排好，可以自己改`);
     }, 60);
-  };
+  }
+  $('pl-pick').onclick = (e) => choose(e.currentTarget as HTMLButtonElement, fixed(), say);
+  $('pl-all').onclick = (e) => choose(e.currentTarget as HTMLButtonElement, 0, (t) => { $('pl-lm').textContent = t; $('pl-lm').hidden = false; }, () => $('pl-stays').parentElement!.scrollIntoView({ block: 'start' }));
   const modeBtn = [...document.querySelectorAll<HTMLButtonElement>('.pl-mode button')];
   function setMode(v: string) { mode.value = v; modeBtn.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === v))); if (R.length) show(); }
-  modeBtn.forEach((b) => { b.onclick = () => setMode(b.dataset.m!); }); mode.onchange = () => setMode(mode.value);
-  date.onchange = start.onchange = () => { stays(); if (R.length) show(); };
+  modeBtn.forEach((b) => { b.onclick = () => { setMode(b.dataset.m!); if (!touched) rebase(); }; }); mode.onchange = () => { setMode(mode.value); if (!touched) rebase(); };
+  date.onchange = start.onchange = () => { stays(); rebase(); };
   days.onchange = () => { say(''); stays(); if (R.length) make(); };
   const rebase = () => { lock(); if (!R.length) return; if (touched) { tidy(); show(); } else make(); };
   inn.onchange = () => { if (inn.value && !out.value) out.value = inn.value; stays(); rebase(); };
   tw.onchange = () => { stays(); rebase(); };
   fs.forEach((s, i) => { s.onchange = () => { fsel[i] = s.value; stays(); rebase(); }; });
   out.onchange = arr.onchange = dep.onchange = () => { stays(); rebase(); };
-  $('pl-clear').onclick = () => { setWant([]); R = []; chips(); show(); };
+  $('pl-clear').onclick = () => { setWant([]); R = []; X = []; must.clear(); chips(); show(); };
   const url = () => `${location.origin}${location.pathname}#p=${R.map((q) => q.map((s) => s.k).join('.')).join('-')}&d=${date.value}&s=${start.value}${mode.value && '&c=car'}${/[a-z]/.test(bases()) ? `&b=${bases()}` : ''}${fsel.some(Boolean) ? `&f=${[tw.value, ...fsel].join('.')}` : ''}`;
   async function copy(b: HTMLButtonElement, t: string) { const old = b.textContent; try { await navigator.clipboard.writeText(t); b.textContent = '已複製'; } catch { b.textContent = '沒辦法複製，請長按選取'; } setTimeout(() => { b.textContent = old; }, 1800); }
   const lines = (r: ReturnType<typeof run>) => [...r.head, ...r.stops.flatMap((t) => [...(t.pre ?? []), t]), ...r.tail].map((t) => `${t.leg ? `　↓ ${t.leg.by}約 ${dur(t.leg.t)}\n` : ''}${'s' in t ? `${hm(t.at)}–${hm(t.end)} ${t.s.n}` : `${hm(t.at)} ${t.p.n}（${t.text}）`}`);
@@ -307,14 +322,14 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   fetch('/flights.json').then((r) => r.json()).then((t: Table) => { FT = t; if (P.size) { stays(); if (R.length) show(); } }).catch(() => {});
   fetch('/places.json').then((r) => r.json()).then((j: { icons: Record<string, string>; places: Spot[] }) => {
     icons = j.icons; j.places.forEach((p) => P.set(p.k, p));
-    const h = new URLSearchParams(location.hash.slice(1)), shared = h.get('p'); let old: { d?: string; n?: string; s?: string; c?: string; b?: string; f?: string[]; r?: string[][]; m?: Record<string, number> } = {};
+    const h = new URLSearchParams(location.hash.slice(1)), shared = h.get('p'); let old: { d?: string; n?: string; s?: string; c?: string; b?: string; f?: string[]; r?: string[][]; x?: string[]; u?: string[]; m?: Record<string, number> } = {};
     try { old = JSON.parse(localStorage.getItem(KEEP) ?? '{}'); } catch {}
     const t = new Date(Date.now() + 864e5), next = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
     date.value = (shared && h.get('d')) || (old.d && old.d >= next ? old.d : next); if (old.n) days.value = old.n; start.value = (shared && h.get('s')) || old.s || '540';
     setBases(shared ? h.get('b') ?? '' : old.b);
     { const [a, x, y] = shared ? (h.get('f') ?? '').split('.') : old.f ?? []; if (TW.some((z) => z[0] === a)) tw.value = a; const ok = (z?: string) => (z && /^[A-Z0-9]{2}\d{2,4}$/.test(z) ? z : ''); fsel = [ok(x), ok(y)]; }
     if (shared) { R = shared.split('-').map((q) => q.split('.').map((k) => P.get(k)).filter((x): x is Spot => !!x)); days.value = String(Math.min(14, R.length)); tidy(); setWant([...getWant(), ...R.flat().map((s) => s.k)]); history.replaceState(null, '', location.pathname); }
-    else if (old.r) { const w = new Set(getWant()); R = old.r.map((q) => q.filter((k) => w.has(k)).map((k) => P.get(k)).filter((x): x is Spot => !!x)); tidy(); Object.assign(stay, old.m); if (R.flat().length !== w.size) R = []; }
-    stays(); chips(); setMode((shared ? h.get('c') : old.c) ? 'car' : '');
+    else if (old.r) { const w = new Set(getWant()); R = old.r.map((q) => q.filter((k) => w.has(k)).map((k) => P.get(k)).filter((x): x is Spot => !!x)); tidy(); X = (old.x ?? []).filter((k) => w.has(k)).map((k) => P.get(k)).filter((x): x is Spot => !!x); old.u?.forEach((k) => w.has(k) && must.add(k)); Object.assign(stay, old.m); if (R.flat().length + X.length !== w.size) { R = []; X = []; } }
+    stays(); chips(); const redo = !shared && !!old.r?.flat().length && !old.x; setMode((shared ? h.get('c') : old.c) ? 'car' : ''); if (redo && want().length) make(); // 舊版會硬塞，存著的行程重排一次
   });
 </script>
