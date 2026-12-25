@@ -1,12 +1,12 @@
+import {raw,SB} from './io.js';
 // 近景：八公像（實景照片做成的立體像）
 export async function near({T,world,put,box,mt,M,H,FF,cvs}){
-  const L=n=>new Promise(r=>new T.TextureLoader().load(n,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;r(t)},undefined,()=>r(null)));
-  const [td,tg,bin]=await Promise.all([L('h_dog.jpg'),L('h_gran.jpg'),fetch('dog.json').then(r=>r.json()).then(async j=>{const b=Uint8Array.from(atob(j.gz),c=>c.charCodeAt(0));return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()})]);
+  const [td,tg]=await Promise.all([SB.tex('h_dog'),SB.tex('h_gran')]);
   const add=(g,m,x,y,z,ry=0)=>{const k=new T.Mesh(g,m);k.position.set(x,y,z);k.rotation.y=ry;k.castShadow=k.receiveShadow=true;k.userData.hide=1;world.add(k);return k};
   const x=7,z=47,y=H(x,z);tg.wrapS=tg.wrapT=T.MirroredRepeatWrapping;
   const gm=M({map:tg,roughness:.62}),uvb=(w,h,d,s)=>{const g=new T.BoxGeometry(w,h,d),u=g.attributes.uv,n=g.attributes.normal;for(let i=0;i<u.count;i++){const a=Math.abs(n.getX(i))>.5?d:w,b=Math.abs(n.getY(i))>.5?d:h;u.setXY(i,u.getX(i)*a/s,u.getY(i)*b/s*1.9)}return g};
   add(uvb(3.0,.14,2.2,1.7),gm,x,y+.07,z);add(uvb(1.95,1.50,1.12,1.7),gm,x,y+.89,z);
-  const n=new Uint32Array(bin,0,2),nv=n[0],q=new Int16Array(bin,8,nv*5),io=8+Math.ceil(nv*5/2)*4,ix=new Uint32Array(bin.slice(io,io+n[1]*4)),p=new Float32Array(nv*3),u=new Float32Array(nv*2);for(let i=0;i<nv;i++){for(let k=0;k<3;k++)p[i*3+k]=q[i*5+k]/8000;u[i*2]=q[i*5+3]/30000;u[i*2+1]=q[i*5+4]/30000}
+  const {q,ix}=raw.dog,nv=q.length/3,p=new Float32Array(nv*3),u=new Float32Array(nv*2);for(let i=0;i<nv;i++){for(let k=0;k<3;k++)p[i*3+k]=q[i*3+k]/8000;u[i*2]=(553-600*p[i*3])/1080;u[i*2+1]=1-(628-600*p[i*3+1])/820}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('uv',new T.BufferAttribute(u,2));g.setIndex(new T.BufferAttribute(ix,1));g.computeVertexNormals();
   const bm=M({map:td,bumpMap:td,bumpScale:2.2,roughness:.55,metalness:.18,color:'#f2efe9'});add(g,bm,x+.02,y+1.84,z);
   const pg=new T.BoxGeometry(1.53,.205,.60,24,4,8),pu=pg.attributes.uv,pn=pg.attributes.normal,pp=pg.attributes.position;for(let i=0;i<pp.count;i++){const X=pp.getX(i),Y=pp.getY(i),Z=pp.getZ(i),w=(Math.sin(X*31+Z*17)+Math.sin(Y*47+X*23))*.004;let s=Math.abs(pn.getX(i))>.5?.5+Z*.6:.5-X/1.53;pu.setXY(i,(104+s*896)/1080,1-(Math.abs(pn.getY(i))>.5?(655+(Z/.6+.5)*50):(738-(Y/.205+.5)*92))/820);pp.setXYZ(i,X+pn.getX(i)*w,Y+pn.getY(i)*w,Z+pn.getZ(i)*w)}pg.computeVertexNormals();add(pg,bm,x-.0,y+1.742,z);
@@ -34,8 +34,8 @@ export function gym({T,world,put,box,mt,M,H,cvs,LIT}){
 export const TOR={x:-28,z:-1392,a:.35};
 export const sando=(d,o)=>[TOR.x+Math.sin(TOR.a)*d+Math.cos(TOR.a)*o,TOR.z+Math.cos(TOR.a)*d-Math.sin(TOR.a)*o];
 export async function torii({T,world,put,box,mt,M,H}){
-  const L=(n,rx,ry)=>new Promise(r=>new T.TextureLoader().load(n,t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=T.MirroredRepeatWrapping;t.repeat.set(rx,ry);r(t)},undefined,()=>r(null)));
-  const [w1,w2,gv]=await Promise.all([L('h_wood.jpg',3,1),L('h_wood.jpg',1,1),L('h_grav.jpg',1,1)]);const pm=M({map:w1,roughness:.85}),bm=M({map:w2,roughness:.85}),gold=M({color:'#e3b23a',metalness:.75,roughness:.3,emissive:'#6b4a08',emissiveIntensity:.25}),{x,z,a}=TOR,y=H(x,z),G=new T.Group();G.position.set(x,y,z);G.rotation.y=a;G.userData.hide=1;world.add(G);
+  const L=(n,rx,ry)=>SB.tex(n,rx,ry,T.MirroredRepeatWrapping);
+  const [w1,w2,gv]=await Promise.all([L('h_wood',3,1),L('h_wood',1,1),L('h_grav',1,1)]);const pm=M({map:w1,roughness:.85}),bm=M({map:w2,roughness:.85}),gold=M({color:'#e3b23a',metalness:.75,roughness:.3,emissive:'#6b4a08',emissiveIntensity:.25}),{x,z,a}=TOR,y=H(x,z),G=new T.Group();G.position.set(x,y,z);G.rotation.y=a;G.userData.hide=1;world.add(G);
   const ad=(g,m,X,Y,Z,rz=0)=>{const k=new T.Mesh(g,m);k.position.set(X,Y,Z);k.rotation.z=rz;k.castShadow=k.receiveShadow=true;G.add(k);return k};
   for(const s of[-1,1]){ad(new T.CylinderGeometry(.54,.68,10.4,32),pm,s*4.62,5.3,0,s*.018);ad(new T.CylinderGeometry(1.0,1.06,.55,8),mt.conc,s*4.72,.2,0)}
   // 上面兩層橫木往兩端微微翹起

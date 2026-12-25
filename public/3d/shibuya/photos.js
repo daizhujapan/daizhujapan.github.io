@@ -2,7 +2,7 @@
 export const PHOTOS={
 "cross": [
 {
-"f": "ph_cross1.jpg",
+"f": "ph_cross1.webp",
 "cap": "白天的十字路口，左邊這棟是 MAGNET，屋頂就是 MAG8",
 "by": "Kenkinau",
 "lic": "CC BY-SA 4.0",
@@ -10,7 +10,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:Shibuya_2026-0807.jpg"
 },
 {
-"f": "ph_cross2.jpg",
+"f": "ph_cross2.webp",
 "cap": "從站前往中心街那邊看",
 "by": "Supanut Arunoprayote",
 "lic": "CC BY 4.0",
@@ -18,7 +18,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:Shibuya_Crossing_20241020.jpg"
 },
 {
-"f": "ph_cross3.jpg",
+"f": "ph_cross3.webp",
 "cap": "晚上的路口，後面是 SHIBUYA SKY 那棟",
 "by": "ウィ貴公子",
 "lic": "CC BY-SA 4.0",
@@ -28,7 +28,7 @@ export const PHOTOS={
 ],
 "hachi": [
 {
-"f": "ph_hachi1.jpg",
+"f": "ph_hachi1.webp",
 "cap": "現在的八公像，旁邊常常有人排隊拍照",
 "by": "Joli Rumi",
 "lic": "CC BY-SA 4.0",
@@ -36,7 +36,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:The_Hachiko_statue_at_Shibuya,_Tokyo,_Japan.jpg"
 },
 {
-"f": "ph_hachi2.jpg",
+"f": "ph_hachi2.webp",
 "cap": "八公本人和雕刻家安藤照，後面是第一代銅像",
 "by": "朝日新聞社",
 "lic": "公有領域",
@@ -46,7 +46,7 @@ export const PHOTOS={
 ],
 "mag": [
 {
-"f": "ph_mag1.jpg",
+"f": "ph_mag1.webp",
 "cap": "從 MAGNET 大樓往下看路口",
 "by": "Ximonic (Simo Räsänen)",
 "lic": "CC BY-SA 4.0",
@@ -56,7 +56,7 @@ export const PHOTOS={
 ],
 "center": [
 {
-"f": "ph_center1.jpg",
+"f": "ph_center1.webp",
 "cap": "中心街的入口",
 "by": "交通アキ②",
 "lic": "CC BY 4.0",
@@ -64,7 +64,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:Shibuya_Center_Street_Front.jpg"
 },
 {
-"f": "ph_center2.jpg",
+"f": "ph_center2.webp",
 "cap": "晚上的中心街",
 "by": "Stephen Kelly",
 "lic": "CC BY 2.0",
@@ -74,7 +74,7 @@ export const PHOTOS={
 ],
 "i109": [
 {
-"f": "ph_i1091.jpg",
+"f": "ph_i1091.webp",
 "cap": "道玄坂下，正中間的圓筒就是 109",
 "by": "Asanagi",
 "lic": "CC0",
@@ -84,7 +84,7 @@ export const PHOTOS={
 ],
 "niwa": [
 {
-"f": "ph_niwa1.jpg",
+"f": "ph_niwa1.webp",
 "cap": "東急PLAZA澀谷，免費屋頂在 17 樓",
 "by": "江戸村のとくぞう",
 "lic": "CC BY-SA 4.0",
@@ -92,7 +92,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:Tokyu_Plaza_Shibuya_200124a.jpg"
 },
 {
-"f": "ph_niwa2.jpg",
+"f": "ph_niwa2.webp",
 "cap": "傍晚的大樓頂端",
 "by": "Syced",
 "lic": "CC0",
@@ -102,7 +102,7 @@ export const PHOTOS={
 ],
 "river": [
 {
-"f": "ph_river1.jpg",
+"f": "ph_river1.webp",
 "cap": "澀谷川從大樓中間露出來，左邊是步道",
 "by": "Syced",
 "lic": "CC0",
@@ -112,7 +112,7 @@ export const PHOTOS={
 ],
 "sky": [
 {
-"f": "ph_sky1.jpg",
+"f": "ph_sky1.webp",
 "cap": "SHIBUYA SKY 的玻璃角落",
 "by": "Kakidai",
 "lic": "CC BY-SA 4.0",
@@ -120,7 +120,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:Shibuya_Scramble_Square_-_SHIBUYA_SKY_10.jpg"
 },
 {
-"f": "ph_sky2.jpg",
+"f": "ph_sky2.webp",
 "cap": "露天的屋頂",
 "by": "Kakidai",
 "lic": "CC BY-SA 4.0",
@@ -128,7 +128,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:Shibuya_Scramble_Square_-_SHIBUYA_SKY_5.jpg"
 },
 {
-"f": "ph_sky3.jpg",
+"f": "ph_sky3.webp",
 "cap": "傍晚從 SHIBUYA SKY 往北看",
 "by": "Wei-Te Wong",
 "lic": "CC BY-SA 2.0",
@@ -138,7 +138,7 @@ export const PHOTOS={
 ],
 "hik": [
 {
-"f": "ph_hik1.jpg",
+"f": "ph_hik1.webp",
 "cap": "Hikarie 外觀",
 "by": "中原あり2.45",
 "lic": "CC BY 4.0",
@@ -146,7 +146,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:DSC00044%E6%B8%8B%E8%B0%B7%E8%AD%A6%E5%AF%9F%E7%BD%B2%E5%89%8D%E4%BA%A4%E5%B7%AE%E7%82%B9%E3%81%AE%E6%B8%8B%E8%B0%B7%E9%A7%85%E6%9D%B1%E5%8F%A3%E6%AD%A9%E9%81%93%E6%A9%8B%E3%81%8B%E3%82%89%E6%92%AE%E5%BD%B1%E3%81%97%E3%81%9F%E6%B8%8B%E8%B0%B7%E3%83%92%E3%82%AB%E3%83%AA%E3%82%A8.jpg"
 },
 {
-"f": "ph_hik2.jpg",
+"f": "ph_hik2.webp",
 "cap": "右邊這棟就是 Hikarie",
 "by": "Nesnad",
 "lic": "CC BY 4.0",
@@ -156,7 +156,7 @@ export const PHOTOS={
 ],
 "miya": [
 {
-"f": "ph_miya1.jpg",
+"f": "ph_miya1.webp",
 "cap": "屋頂公園旁邊就是電車軌道",
 "by": "Syced",
 "lic": "CC0",
@@ -164,7 +164,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:Miyashita_Park_on_a_sunny_day_8.jpg"
 },
 {
-"f": "ph_miya2.jpg",
+"f": "ph_miya2.webp",
 "cap": "從東急PLAZA那邊看，有白色拱架的就是宮下公園",
 "by": "Dick Thomas Johnson",
 "lic": "CC BY 2.0",
@@ -174,7 +174,7 @@ export const PHOTOS={
 ],
 "parco": [
 {
-"f": "ph_parco1.jpg",
+"f": "ph_parco1.webp",
 "cap": "PARCO 外觀",
 "by": "Syced",
 "lic": "CC0",
@@ -182,7 +182,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:Shibuya_Parco.jpg"
 },
 {
-"f": "ph_parco2.jpg",
+"f": "ph_parco2.webp",
 "cap": "晚上的 PARCO 屋頂小公園",
 "by": "Dick Thomas Johnson",
 "lic": "CC BY 2.0",
@@ -192,7 +192,7 @@ export const PHOTOS={
 ],
 "gym": [
 {
-"f": "ph_gym1.jpg",
+"f": "ph_gym1.webp",
 "cap": "從空中看，屋頂像貝殼",
 "by": "Arne Müseler",
 "lic": "CC BY-SA 3.0 de",
@@ -200,7 +200,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:Kokuritsu_Yoyogi_Ky%C5%8Dgij%C5%8D_1.jpg"
 },
 {
-"f": "ph_gym2.jpg",
+"f": "ph_gym2.webp",
 "cap": "傍晚的國立代代木競技場",
 "by": "中原あり2.45",
 "lic": "CC BY 4.0",
@@ -210,7 +210,7 @@ export const PHOTOS={
 ],
 "yoyo": [
 {
-"f": "ph_yoyo1.jpg",
+"f": "ph_yoyo1.webp",
 "cap": "代代木公園裡的步道",
 "by": "Joli Rumi",
 "lic": "CC BY-SA 4.0",
@@ -218,7 +218,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:A_path_within_Yoyogi_park,_Tokyo,_Japan.jpg"
 },
 {
-"f": "ph_yoyo2.jpg",
+"f": "ph_yoyo2.webp",
 "cap": "秋天的水池",
 "by": "Thomas Woodtli",
 "lic": "CC BY 2.0",
@@ -228,7 +228,7 @@ export const PHOTOS={
 ],
 "meiji": [
 {
-"f": "ph_meiji1.jpg",
+"f": "ph_meiji1.webp",
 "cap": "明治神宮的鳥居",
 "by": "Ad Meskens",
 "lic": "CC BY-SA 4.0",
@@ -236,7 +236,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:Tokyo_Meiji_Shrine_01.jpg"
 },
 {
-"f": "ph_meiji2.jpg",
+"f": "ph_meiji2.webp",
 "cap": "參道上的鳥居，走進去就是森林",
 "by": "Syced",
 "lic": "CC0",
@@ -246,7 +246,7 @@ export const PHOTOS={
 ],
 "non": [
 {
-"f": "ph_non1.jpg",
+"f": "ph_non1.webp",
 "cap": "吞兵衛橫丁的入口",
 "by": "Dick Thomas Johnson",
 "lic": "CC BY 2.0",
@@ -254,7 +254,7 @@ export const PHOTOS={
 "url": "https://commons.wikimedia.org/wiki/File:Shibuya_Nonbei_Yokocho_(53085175407).jpg"
 },
 {
-"f": "ph_non2.jpg",
+"f": "ph_non2.webp",
 "cap": "晚上的巷子，掛著一排燈籠",
 "by": "lumoplank",
 "lic": "CC0",
