@@ -3,7 +3,8 @@ import Base from '../../layouts/Base.astro';
 import HotelList from '../../components/HotelList.astro';
 import HotelNote from '../../components/HotelNote.astro';
 import { href } from '../../lib/site';
-import { PREFS, BIG, NEAR, inPref, groups, prefName } from '../../lib/hotels';
+import HotelPics from '../../components/HotelPics.astro';
+import { PREFS, BIG, NEAR, PIC, TPIC, inPref, groups, prefName } from '../../lib/hotels';
 import { hotel as trip } from '../../lib/trip';
 export function getStaticPaths() { return PREFS.map(([pref]) => ({ params: { pref } })); }
 const { pref } = Astro.params, name = prefName[pref], l = inPref(pref), gs = groups(pref), on = l.filter((h) => h.k === 'o').length;
@@ -12,16 +13,20 @@ const what = on ? '飯店和溫泉旅館' : '飯店', sib = BIG.find(([, s]) => 
 const tops = pref === 'tokyo' ? gs.map((g) => g.n) : gs.slice(0, 5).map((g) => g.n);
 ---
 <Base title={`${name}的${what}`} description={`${name} ${l.length} 間${what}，照地區整理地址、電話和停車場：${tops.join('、')}${gs.length > 5 ? '等' : ''}。`}>
-  <header class="page-head">
-    <h1>{name}的{what}</h1>
-    <p>{l.length} 間{on > 0 && `，其中溫泉旅館 ${on} 間`}。列出地址、電話、停車場，還有官網或 Jalan 頁，2026 年 12 月 25 日整理。</p>
-    <p class="pick"><a class="btn btn-line" href={href('/hotels/')}>換一個縣</a><a class="btn btn-line" href={href('/stay/')}>還沒決定住哪一區？</a></p>
+  <header class="hh">
+    <div>
+      <h1>{name}的{what}</h1>
+      <p>{l.length} 間{on > 0 && `，其中溫泉旅館 ${on} 間`}。地址、電話、停車場和住客評價都整理好了，2026 年 12 月 25 日更新。</p>
+      <p class="pick"><a class="btn btn-ink" href={href('/hotels/')}>換一個縣</a><a class="btn btn-line" href={href('/stay/')}>還沒決定住哪一區？</a></p>
+    </div>
+    <img src={href(`/photos/${PIC[pref]}.webp`)} width="640" height="427" alt="" />
   </header>
-  {pref !== 'tokyo' && zones.length > 0 && <section class="ho-z"><h2>看房價</h2><p>{zones.map(([k, z]) => <a href={trip(k)} target="_blank" rel="sponsored noopener">到 Trip.com 看{z.n}的房價</a>)}</p></section>}
-  <HotelList groups={gs} by={pref === 'tokyo' ? '地區' : '市區'} near={near} />
+  {pref !== 'tokyo' && zones.length > 0 && <section class="ho-z"><h2>到 Trip.com 看房價</h2><p>{zones.map(([k, z]) => <a class="ho-t" href={trip(k)} target="_blank" rel="sponsored noopener">{z.n}</a>)}</p></section>}
+  <HotelList groups={gs} by={pref === 'tokyo' ? '地區' : '市區'} near={near} pics={pref === 'tokyo'} sort />
   <HotelNote onsen={on > 0} />
-  <nav class="ho-z" aria-label="附近的縣"><h2>附近的縣</h2><p>{sib.map((p) => <a href={href(`/hotels/${p}/`)}>{prefName[p]}（{inPref(p).length}）</a>)}</p></nav>
+  <HotelPics ids={pref === 'tokyo' ? [PIC[pref], ...Object.values(TPIC)] : [PIC[pref]]} />
+  <nav class="ho-z" aria-label="附近的縣"><h2>附近的縣</h2><p>{sib.map((p) => <a class="ho-sb" href={href(`/hotels/${p}/`)}>{prefName[p]}（{inPref(p).length}）</a>)}</p></nav>
 </Base>
 <style is:global>
-  .ho-z { margin-top: 28px; } .ho-z h2 { margin: 0 0 2px; font-size: 1.14rem; font-weight: 800; } .ho-z p { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0; } .ho-z a { display: inline-flex; align-items: center; min-height: 44px; }
+  .ho-z { margin-top: 28px; } .ho-z h2 { margin: 0 0 2px; font-size: 1.14rem; font-weight: 800; } .ho-z p { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; } .ho-z a { display: inline-flex; } .ho-sb { padding: 0 14px; border: 2px solid var(--line); border-radius: 8px; text-decoration: none; font-weight: 700; align-items: center; min-height: 44px; }
 </style>

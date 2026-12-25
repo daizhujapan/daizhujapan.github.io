@@ -1,33 +1,55 @@
 ---
 import Base from '../layouts/Base.astro';
 import { href } from '../lib/site';
-import { hotels, PREFS, BIG, HG, inPref, prefName } from '../lib/hotels';
+import { hotels, PREFS, BIG, HG, PIC, WANT, BUS, info, inPref, prefName } from '../lib/hotels';
+import HotelPics from '../components/HotelPics.astro';
+import { sprite } from '../lib/mapdata';
 const on = hotels.filter((h) => h.k === 'o').length, n = hotels.length.toLocaleString('en-US');
+const F = new Map(hotels.map((h) => [h.id, info(h).f])), num = (l: typeof hotels, k: string) => l.filter((h) => F.get(h.id)!.includes(k)).length;
+const HOT: [string, string][] = [['上野', 'tokyo/#ueno'], ['新宿', 'tokyo/#shinjuku'], ['大阪難波', 'osaka/#near-namba'], ['京都車站', 'kyoto/#near-kyoto'], ['河口湖', 'yamanashi/#near-kawaguchiko'], ['箱根湯本', 'kanagawa/#near-hakone'], ['博多', 'fukuoka/#near-hakata'], ['札幌', 'hokkaido/#near-sapporo']];
 ---
 <Base title="日本飯店" description={`日本 47 個都道府縣 ${n} 間飯店和溫泉旅館：東橫INN、APA、Route Inn、Super Hotel 等連鎖飯店，照地區整理地址、電話和停車場。`}>
-  <header class="page-head">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" set:html={sprite(['train', 'onsen', 'wave', 'onigiri', 'gassho', 'building']) + BUS} />
+  <header class="hx-h">
+    <div>
     <h1>日本飯店</h1>
-    <p>{n} 間飯店和溫泉旅館，47 個都道府縣都有。每間列出地址、電話、停車場，還有官網或 Jalan 頁。</p>
-    <p class="pick"><a class="btn btn-ink" href={href('/hotels/onsen/')}>只看溫泉旅館（{on} 間）</a><a class="btn btn-line" href={href('/stay/')}>還沒決定住哪一區？</a></p>
+    <p>{n} 間飯店和溫泉旅館，47 個都道府縣都有。離車站多遠、有沒有溫泉、停車多少錢，一張卡看完。</p>
+    <form class="hx" role="search" onsubmit="return false">
+      <label class="sr" for="hx-q">找飯店</label>
+      <input id="hx-q" type="search" autocomplete="off" placeholder="打店名或地名，例如：博多" />
+    </form>
+    <p class="hx-q">{HOT.map(([t, u]) => <a href={href(`/hotels/${u}`)}>{t}</a>)}</p>
+    </div>
+    <img src={href(`/photos/${PIC.yamagata}.webp`)} width="640" height="427" alt="" />
   </header>
-  <form class="hx" role="search" onsubmit="return false">
-    <label for="hx-q">找飯店</label>
-    <input class="field" id="hx-q" type="search" autocomplete="off" placeholder="例如：博多、加賀屋" />
-  </form>
   <p id="hx-n" class="hx-n" role="status"></p>
   <ul id="hx-l" class="hx-l"></ul>
   <div id="hx-b">
-    {BIG.map(([t, s]) => <section class="hx-g"><h2>{t}</h2><ul>{s.split(' ').map((p) => <li><a href={href(`/hotels/${p}/`)}><b>{prefName[p]}</b><span>{inPref(p).length} 間</span></a></li>)}</ul></section>)}
+    <section class="hx-w"><h2>想住哪一種？</h2><p>選一個，下面會變成每個縣有幾間。</p>
+      <div>{WANT.map(([k, t, i]) => <button type="button" data-w={k} aria-pressed="false">{i === 'P' ? <em aria-hidden="true">P</em> : <svg viewBox="0 0 106 106" aria-hidden="true"><use href={`#i-${i}`} /></svg>}<span><b>{t}</b><i>{num(hotels, k).toLocaleString('en-US')} 間</i></span></button>)}
+        <a href={href('/hotels/onsen/')}><svg viewBox="0 0 106 106" aria-hidden="true"><use href="#i-gassho" /></svg><span><b>溫泉旅館</b><i>{on.toLocaleString('en-US')} 間，有百選名次</i></span></a>
+        <a href={href('/stay/')}><svg viewBox="0 0 106 106" aria-hidden="true"><use href="#i-building" /></svg><span><b>還不知道住哪一區</b><i>先看每一區適合誰</i></span></a></div>
+    </section>
+    <nav class="hx-j" aria-label="跳到哪一帶">{BIG.map(([t], i) => <a href={`#b${i}`}>{t}</a>)}</nav>
+    {BIG.map(([t, s], i) => <section class="hx-g" id={`b${i}`}><h2>{t}</h2><ul>{s.split(' ').map((p) => <li><a href={href(`/hotels/${p}/`)} data-n={JSON.stringify(Object.fromEntries([['', inPref(p).length], ...WANT.map(([k]) => [k, num(inPref(p), k)])]))}><img src={href(`/photos/${PIC[p]}.webp`)} width="640" height="427" loading="lazy" decoding="async" alt="" /><span><b>{prefName[p]}</b><i>{inPref(p).length} 間</i></span></a></li>)}</ul></section>)}
+    <HotelPics ids={Object.values(PIC)} />
   </div>
 </Base>
 <script type="application/json" id="hx-d" set:html={JSON.stringify({ p: PREFS, z: HG.map((x) => x[0]), b: href('/') })} />
 <style is:global>
-  .hx { max-width: 640px; margin-top: 28px; padding: 20px; background: var(--mist); border-radius: 14px; display: grid; gap: 6px; } .hx label { font-weight: 700; }
-  .hx-n { margin: 14px 0 0; font-weight: 700; } .hx-n:empty { display: none; }
+  .hx-h { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); overflow: hidden; margin-top: 28px; border-radius: 16px; background: var(--sign); } .hx-h h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); } .hx-h > div { padding: 36px; } .hx-h > img { width: 100%; height: 100%; object-fit: cover; } .hx-h div > p { max-width: 36em; margin: 10px 0 0; line-height: 1.7; }
+  .hx { max-width: 640px; margin-top: 20px; } .hx input { width: 100%; min-height: 60px; padding: 8px 18px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; font-size: 1.1rem; }
+  .hx-h div > .hx-q { max-width: none; display: flex; flex-wrap: wrap; gap: 0 20px; } .hx-q a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+  .hx-n { margin: 18px 0 0; font-weight: 700; } .hx-n:empty { display: none; }
   .hx-l { list-style: none; margin: 8px 0 0; padding: 0; max-width: 640px; } .hx-l a { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); text-decoration: none; line-height: 1.6; } .hx-l b { display: block; text-decoration: underline; text-underline-offset: 4px; } .hx-l span { color: var(--muted); }
-  .hx-g { margin-top: 36px; } .hx-g h2 { margin: 0 0 6px; font-size: 1.3rem; font-weight: 800; }
-  .hx-g ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 28px; border-top: 2px solid var(--line); }
-  .hx-g a { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 52px; border-bottom: 1px solid var(--line); text-decoration: none; } .hx-g a:hover b { text-decoration: underline; } .hx-g span { color: var(--muted); }
+  .hx-w { margin-top: 36px; } .hx-w h2, .hx-g h2 { font-size: 1.5rem; font-weight: 800; } .hx-w > p { margin: 2px 0 12px; color: var(--muted); }
+  .hx-w > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; } .hx-w button, .hx-w a { display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 12px; background: #fff; text-align: left; text-decoration: none; line-height: 1.4; cursor: pointer; } .hx-w button:hover, .hx-w a:hover { border-color: var(--ink); } .hx-w button[aria-pressed='true'] { border-color: var(--ink); background: var(--sign); }
+  .hx-w svg { flex: none; width: 46px; height: 46px; } .hx-w em { flex: none; display: grid; place-items: center; width: 42px; height: 42px; margin: 2px; border-radius: 8px; background: #1c62c4; color: #fff; font: 800 1.6rem/1 var(--sans); } .hx-w b, .hx-g b { display: block; } .hx-w i, .hx-g i { font-style: normal; color: var(--muted); } .hx-w [aria-pressed='true'] i { color: var(--ink); }
+  .hx-j { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 30px; } .hx-j a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+  .hx-g { margin-top: 24px; scroll-margin-top: 90px; } .hx-g ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 14px; }
+  .hx-g a { display: block; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; text-decoration: none; } .hx-g img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; } .hx-g a span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 10px 14px 12px; line-height: 1.5; } .hx-g b { font-size: 1.1rem; } .hx-g a:hover { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); } .hx-g a.no { opacity: .45; }
+  @media (max-width: 900px) { .hx-w > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .hx-h { display: block; margin: 0 -16px; border-radius: 0; } .hx-h > div { padding: 28px 16px 14px; } .hx-h > img { display: none; } .hx-w > div { gap: 10px; } .hx-w button, .hx-w a { gap: 8px; padding: 8px 10px; } .hx-w svg { width: 38px; height: 38px; } .hx-w em { width: 34px; height: 34px; } .hx-g ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .hx-g a span { padding: 8px 10px 10px; } }
 </style>
 <script>
   type H = [string, string, string, number, string];
@@ -45,5 +67,10 @@ const on = hotels.filter((h) => h.k === 'o').length, n = hotels.length.toLocaleS
     $('hx-n').textContent = r.length ? (r.length > 40 ? `找到 ${r.length} 間，先列 40 間，多打幾個字會更準` : `找到 ${r.length} 間`) : '找不到，換店名或地名試試';
     $('hx-l').replaceChildren(...r.slice(0, 40).map((h) => { const li = document.createElement('li'), a = document.createElement('a'), b = document.createElement('b'), s = document.createElement('span'); a.href = `${D.b}hotels/${D.p[h[3]][0]}/#${h[0]}`; b.textContent = h[1]; s.textContent = `${D.p[h[3]][1]} ${h[4]}`; a.append(b, s); li.append(a); return li; }));
   }
+  const ws = [...document.querySelectorAll<HTMLElement>('.hx-w button')], ps = [...document.querySelectorAll<HTMLAnchorElement>('.hx-g a')]; let on = '';
+  ws.forEach((b) => { b.onclick = () => {
+    on = on === b.dataset.w ? '' : b.dataset.w!; ws.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.w === on)));
+    ps.forEach((a) => { const n = JSON.parse(a.dataset.n!)[on]; a.querySelector('i')!.textContent = n ? `${n} 間` : '沒有'; a.classList.toggle('no', !n); a.hash = on ? `f=${on}` : ''; });
+  }; });
   q.onfocus = () => { load(); }; q.oninput = find; if (q.value) find();
 </script>

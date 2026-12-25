@@ -3,17 +3,22 @@ import Base from '../../layouts/Base.astro';
 import HotelList from '../../components/HotelList.astro';
 import HotelNote from '../../components/HotelNote.astro';
 import { href } from '../../lib/site';
-import { PREFS, inPref, type Group } from '../../lib/hotels';
+import HotelPics from '../../components/HotelPics.astro';
+import { PREFS, PIC, inPref, type Group } from '../../lib/hotels';
 const rank = (y?: string[]) => Number(y?.find((t) => t.startsWith('百選'))?.match(/\d+/)?.[0] ?? 999);
 const gs: Group[] = PREFS.map(([p, n]) => ({ id: p, n, l: inPref(p).filter((h) => h.k === 'o').sort((a, b) => rank(a.y) - rank(b.y)) })).filter((g) => g.l.length);
 const n = gs.reduce((s, g) => s + g.l.length, 0);
 ---
 <Base title="日本溫泉旅館" description={`日本 ${n} 間知名溫泉旅館，照縣整理地址、電話、停車場，標出百選旅館和五星之宿。`}>
-  <header class="page-head">
-    <h1>日本溫泉旅館</h1>
-    <p>{n} 間知名溫泉旅館，照縣排好。可以只看百選旅館或五星之宿。2026 年 12 月 25 日整理。</p>
-    <p class="pick"><a class="btn btn-line" href={href('/hotels/')}>看全部飯店</a></p>
+  <header class="hh">
+    <div>
+      <h1>日本溫泉旅館</h1>
+      <p>{n.toLocaleString('en-US')} 間知名溫泉旅館，照縣排好，有名次的排前面。可以只看百選旅館或五星之宿。2026 年 12 月 25 日更新。</p>
+      <p class="pick"><a class="btn btn-ink" href={href('/hotels/')}>看全部飯店</a></p>
+    </div>
+    <img src={href(`/photos/${PIC.yamagata}.webp`)} width="640" height="427" alt="銀山溫泉的夜景" />
   </header>
   <HotelList groups={gs} by="縣" />
   <HotelNote onsen />
+  <HotelPics ids={[PIC.yamagata]} />
 </Base>

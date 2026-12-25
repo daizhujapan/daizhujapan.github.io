@@ -1,81 +1,120 @@
 ---
-/** 飯店清單：篩選、分組、卡片。groups 分組；by 第一個選單的名字；near 住宿區附近的飯店編號 */
-import { type Group, type Hotel, parking, marks } from '../lib/hotels';
+/** 飯店清單：地區、條件、卡片。groups 分組；by 地區選單的名字；near 住宿區附近的飯店編號 */
+import { type Group, type Hotel, marks, info, WANT, TPIC, PARK, BUS } from '../lib/hotels';
 import { hotel as trip } from '../lib/trip';
-interface Props { groups: Group[]; by: string; near?: Record<string, { n: string; r?: number; ids: string[] }> }
-const { groups: gs, by, near = {} } = Astro.props;
+import { href } from '../lib/site';
+import { sprite } from '../lib/mapdata';
+interface Props { groups: Group[]; by: string; near?: Record<string, { n: string; r?: number; ids: string[] }>; pics?: boolean; sort?: boolean }
+const { groups: gs, by, near = {}, pics = false, sort = false } = Astro.props;
 const all = gs.flatMap((g) => g.l), cnt = new Map<string, number>(); all.forEach((h) => marks(h).forEach((m) => cnt.set(m, (cnt.get(m) ?? 0) + 1)));
 const KIND = ['溫泉旅館', '百選旅館', '五星之宿', '五星之宿白金', '獨立飯店'], kinds = KIND.filter((k) => cnt.has(k)), chains = [...cnt].filter(([k]) => !KIND.includes(k)).sort((a, b) => b[1] - a[1]);
-const open = all.length <= 15;
+const X = new Map(all.map((h) => [h.id, info(h)])), I = (h: Hotel) => X.get(h.id)!, FOLD = 6, few = all.length <= 24;
+const want = WANT.map(([k, n, i]) => ({ k, n, i, c: all.filter((h) => I(h).f.includes(k)).length })).filter((w) => w.c > 0 && w.c < all.length);
+const list = (l: Hotel[]) => (sort ? [...l].sort((a, b) => (I(a).min ?? 99) - (I(b).min ?? 99)) : l), top = gs.slice(0, pics ? 99 : 11);
 const gmap = (h: Hotel) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${h.j} ${h.a}`)}`;
+const park = (h: Hotel) => (!h.p ? '停車場網頁沒寫' : h.p === 'n' ? '沒有停車場' : h.p === 'd' ? PARK.d : [h.f === '免費' ? '停車免費' : h.f ? `停車 ${h.f}` : '有停車場', h.p === 'c' && '合作停車場', h.q && `${h.q} 個車位`, h.d].filter(Boolean).join('，'));
 ---
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" set:html={sprite(['train', 'onsen', 'wave', 'onigiri']) + BUS} />
+{gs.length > 1 && <div class="ho-a" role="group" aria-label={`選${by}`}>
+  <button type="button" class:list={['ho-ab', pics && 'pic']} data-g="" aria-pressed="true"><span><b>全部</b><i>{all.length} 間</i></span></button>
+  {top.map((g) => <button type="button" class:list={['ho-ab', pics && 'pic']} data-g={g.id} aria-pressed="false">{pics && TPIC[g.id] && <img src={href(`/photos/${TPIC[g.id]}.webp`)} width="640" height="427" loading="lazy" decoding="async" alt="" />}<span><b>{g.n}</b><i>{g.l.length} 間</i></span></button>)}
+</div>}
 <form class="ho-f" aria-label="篩選飯店" onsubmit="return false">
-  <label>{by}<select class="field" id="ho-g"><option value="">全部</option>{gs.map((g) => <option value={g.id}>{g.n}（{g.l.length}）</option>)}</select></label>
-  <label>類型<select class="field" id="ho-c"><option value="">全部</option>{kinds.length > 0 && <optgroup label="類型和稱號">{kinds.map((k) => <option value={k}>{k}（{cnt.get(k)}）</option>)}</optgroup>}{chains.length > 0 && <optgroup label="連鎖品牌">{chains.map(([c, n]) => <option value={c}>{c}（{n}）</option>)}</optgroup>}</select></label>
-  <label>停車場<select class="field" id="ho-p"><option value="">不限</option><option value="1">有停車場</option></select></label>
+  <div class="ho-w" role="group" aria-label="條件">{want.map((w) => <button type="button" data-w={w.k} aria-pressed="false">{w.i === 'P' ? <em aria-hidden="true">P</em> : <svg viewBox="0 0 106 106" aria-hidden="true"><use href={`#i-${w.i}`} /></svg>}{w.n}</button>)}</div>
+  <label hidden={gs.length < 2 || (top.length === gs.length)}><span>{by}</span><select class="field" id="ho-g"><option value="">全部</option>{gs.map((g) => <option value={g.id}>{g.n}（{g.l.length}）</option>)}</select></label>
+  <label><span>類型和品牌</span><select class="field" id="ho-c"><option value="">全部</option>{kinds.length > 0 && <optgroup label="類型和稱號">{kinds.map((k) => <option value={k}>{k}（{cnt.get(k)}）</option>)}</optgroup>}{chains.length > 0 && <optgroup label="連鎖品牌">{chains.map(([c, n]) => <option value={c}>{c}（{n}）</option>)}</optgroup>}</select></label>
+  <label><span>停車場</span><select class="field" id="ho-p"><option value="">不限</option><option value="1">有停車場</option></select></label>
 </form>
-<p class="ho-n"><span id="ho-n" role="status">{open ? `共 ${all.length} 間` : `共 ${all.length} 間，點${by}打開`}</span> <button type="button" class="btn btn-line" id="ho-all" hidden>看全部</button></p>
+<p class="ho-n"><span id="ho-n" role="status">共 {all.length} 間{sort && '，離車站近的排前面'}</span> <button type="button" class="btn btn-line" id="ho-all" hidden>清除條件</button></p>
 <script type="application/json" id="ho-near" set:html={JSON.stringify(near)} />
 {gs.map((g) => (
-  <details class="ho-g" id={g.id} open={open}>
-    <summary><h2>{g.n}</h2><span class="ho-c">{g.l.length} 間</span></summary>
-    {g.trip && <p class="ho-t">{g.trip.map(([k, n]) => <a href={trip(k)} target="_blank" rel="sponsored noopener">到 Trip.com 看{n}的房價</a>)}</p>}
+  <section class:list={['ho-g', !few && g.l.length > FOLD && 'fold']} id={g.id}>
+    <header><h2>{g.n}</h2><span class="ho-c">{g.l.length} 間</span>{g.trip?.map(([k, n]) => <a class="ho-t" href={trip(k)} target="_blank" rel="sponsored noopener">看{n}的房價</a>)}</header>
     <ul>
-      {g.l.map((h) => (
-        <li id={h.id} data-c={marks(h).join('|')} data-p={h.p === 'y' || h.p === 'c' ? '1' : undefined}>
-          <h3>{h.n}</h3>
-          <p class="ho-s">{[h.s, h.c || (h.k === 's' ? '獨立飯店' : '溫泉旅館')].filter(Boolean).join('，')}<span lang="ja">{h.j}</span></p>
+      {list(g.l).map((h) => { const x = I(h), tel = h.t.replace(/\D/g, '').slice(1), am = x.am.filter((t) => t !== '溫泉' || h.k !== 'o'); return (
+        <li id={h.id} data-c={marks(h).join('|')} data-f={x.f}>
+          <div class:list={['ho-s', h.k === 'o' && 'on', x.min === undefined && 'far']}>
+            <svg viewBox="0 0 106 106" aria-hidden="true"><use href={h.k === 'o' ? '#i-onsen' : '#i-train'} /></svg>
+            <p><b>{(h.k === 'o' && x.pl) || x.st || h.s || h.g}</b>{x.min !== undefined && <span>{h.k === 'o' && x.pl ? '車站' : ''}走 <strong>{x.min}</strong> 分{x.in5 && '內'}</span>}{x.min === undefined && (x.am.includes('有接送') ? <span>有接送</span> : !(h.k === 'o' && x.pl) && x.st && <span>最近的車站</span>)}</p>
+            {x.min !== undefined && <i style={`--m:${Math.min(1, x.min / 20).toFixed(2)}`} aria-hidden="true"></i>}
+          </div>
+          <h3>{h.n.replace(/ 源泉名：.*/, '')}</h3>
+          <p class="ho-b">{[h.c ? !h.n.includes(h.c) && h.c : h.k === 's' ? '獨立飯店' : '溫泉旅館', x.rm && `${x.rm} 間房`].filter(Boolean).join('，')}<span lang="ja">{h.j}</span></p>
           {h.y && <p class="ho-y">{h.y.map((t) => <b>{t}</b>)}</p>}
           {h.x && <p class="ho-x">{h.x}</p>}
-          {h.i && <p class="ho-i">{h.i}</p>}
-          <dl>
-            {h.v && <><dt>評價</dt><dd class="ho-d">{h.v}</dd></>}
-            <dt>地址</dt><dd><a href={gmap(h)} target="_blank" rel="noopener" lang="ja">{h.a}</a></dd>
-            <dt>電話</dt><dd><a href={`tel:+81${h.t.replace(/\D/g, '').slice(1)}`}>{h.t}</a>{h.tn && <span class="ho-tn">{h.tn}</span>}</dd>
-            <dt>停車</dt><dd class="ho-d">{parking(h)}</dd>
-          </dl>
-          <p class="ho-u">{h.u ? <a href={h.u} target="_blank" rel="noopener">官方網站</a> : h.b && <a href={h.b} target="_blank" rel="noopener">到 Jalan 看介紹和空房（日文）</a>}</p>
+          {x.i && <p class="ho-i">{x.i}</p>}
+          {am.length > 0 && <p class="ho-m">{am.map((t) => <span>{t}</span>)}</p>}
+          {(x.up || x.down || x.even) && <p class="ho-v">{x.even ? <span>{x.even}</span> : <>{x.up && <span><b>最滿意</b>{x.up}</span>}{x.down && <span><b class="lo">較弱</b>{x.down}</span>}</>}</p>}
+          <p class="ho-k"><em aria-hidden="true">P</em>{park(h)}</p>
+          <p class="ho-d"><a href={gmap(h)} target="_blank" rel="noopener" lang="ja">{h.a}</a></p>
+          <p class="ho-u">{h.u ? <a class="go" href={h.u} target="_blank" rel="noopener">官方網站</a> : h.b && <a class="go" href={h.b} target="_blank" rel="noopener">Jalan（日文）</a>}<a href={`tel:+81${tel}`} aria-label={`打電話 ${h.t}`}>{h.t}</a></p>
+          {h.tn && <p class="ho-tn">{h.tn}</p>}
         </li>
-      ))}
+      ); })}
     </ul>
-  </details>
+    {!few && g.l.length > FOLD && <button type="button" class="btn btn-line ho-mo">看{g.n}全部 {g.l.length} 間</button>}
+  </section>
 ))}
 
 <style is:global>
-  .ho-f { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 820px; margin-top: 28px; padding: 20px; background: var(--mist); border-radius: 14px; }
-  .ho-f label { display: grid; gap: 6px; min-width: 0; font-weight: 700; } .ho-f .field { min-width: 0; font-weight: 400; }
-  .ho-n { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 18px 0 10px; font-weight: 700; } .ho-n [hidden] { display: none; }
-  .ho-g { border-top: 2px solid var(--line); scroll-margin-top: 80px; } .ho-g:last-of-type { border-bottom: 2px solid var(--line); }
-  .ho-g summary { display: flex; align-items: center; gap: 14px; min-height: 64px; cursor: pointer; list-style: none; } .ho-g summary::-webkit-details-marker { display: none; }
-  .ho-g summary::after { content: ''; width: 10px; height: 10px; margin: 0 8px 4px auto; flex: none; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(45deg); } .ho-g[open] summary::after { transform: rotate(225deg); margin-bottom: -4px; }
-  .ho-g h2 { font-size: 1.3rem; font-weight: 800; } .ho-c { flex: none; color: var(--muted); }
-  .ho-t { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0; } .ho-t a, .ho-u a, .ho-g dd a { display: inline-flex; align-items: center; min-height: 44px; }
-  .ho-g ul { list-style: none; margin: 0; padding: 0 0 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
-  .ho-g li { min-width: 0; padding: 18px 0 10px; border-top: 1px solid var(--line); scroll-margin-top: 110px; } .ho-g li[hidden], .ho-g[hidden] { display: none; }
-  .ho-g li:target { box-shadow: -8px 0 0 #fff, -14px 0 0 #ffcc2f; }
-  .ho-g h3 { margin: 0; font-size: 1.14rem; font-weight: 800; line-height: 1.5; overflow-wrap: anywhere; } .ho-s { margin: 2px 0 6px; color: var(--muted); line-height: 1.6; } .ho-s span { display: block; overflow-wrap: anywhere; }
-  .ho-y { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; } .ho-y b { padding: 2px 10px; border-radius: 6px; background: #fff3cc; font-size: 1rem; }
-  .ho-i { margin: 0 0 4px; line-height: 1.75; }
-  .ho-x { margin: 0 0 6px; padding: 6px 12px; border-left: 5px solid #c8321f; background: #fdf0ee; font-weight: 700; }
-  .ho-g dl { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 0 8px; align-items: center; margin: 0; line-height: 1.6; } .ho-g dt { color: var(--muted); font-weight: 700; align-self: start; padding-top: 9px; } .ho-g dd { margin: 0; overflow-wrap: anywhere; } .ho-d { padding: 9px 0; } .ho-tn { display: block; color: var(--muted); }
-  .ho-u { margin: 0; }
-  @media (max-width: 720px) { .ho-f { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; } .ho-f label:first-child { grid-column: 1 / -1; } .ho-g ul { grid-template-columns: minmax(0, 1fr); } }
+  .ho-a { display: flex; gap: 10px; margin: 28px -4px 0; padding: 4px 4px 12px; overflow-x: auto; scrollbar-width: thin; }
+  .ho-ab { flex: none; display: flex; flex-direction: column; min-height: 60px; padding: 0; border: 2px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; text-align: left; cursor: pointer; }
+  .ho-ab span { display: grid; align-content: center; flex: 1; padding: 8px 14px; line-height: 1.45; } .ho-ab b { white-space: nowrap; } .ho-ab i { font-style: normal; color: var(--muted); }
+  .ho-ab.pic { width: 158px; } .ho-ab.pic b { white-space: normal; } .ho-ab img { width: 100%; height: 88px; object-fit: cover; }
+  .ho-ab:hover { border-color: var(--ink); } .ho-ab[aria-pressed='true'] { border-color: var(--ink); background: var(--sign); } .ho-ab[aria-pressed='true'] i { color: var(--ink); }
+  @media (min-width: 900px) { .ho-a { flex-wrap: wrap; } }
+  .ho-f { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin-top: 12px; }
+  .ho-w { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; } .ho-w button { display: inline-flex; align-items: center; gap: 6px; min-height: 46px; padding: 4px 16px 4px 10px; border: 2px solid var(--line); border-radius: 23px; background: #fff; font-weight: 700; cursor: pointer; }
+  .ho-w svg { width: 30px; height: 30px; } .ho-w button:hover { border-color: var(--ink); } .ho-w button[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .ho-w em, .ho-k em { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 5px; background: #1c62c4; color: #fff; font: 800 1rem/1 var(--sans); }
+  .ho-f label { display: grid; gap: 4px; min-width: 0; width: 240px; font-weight: 700; } .ho-f .field { min-width: 0; width: 100%; font-weight: 400; }
+  .ho-n { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 20px 0 0; font-weight: 700; }
+  .ho-g { margin-top: 26px; scroll-margin-top: 90px; } .ho-g > header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 3px solid var(--ink); }
+  .ho-g h2 { font-size: 1.4rem; font-weight: 800; } .ho-c { color: var(--muted); }
+  .ho-t { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; background: var(--sign); font-weight: 700; text-decoration: none; } .ho-c + .ho-t { margin-left: auto; } .ho-t:hover { background: #ffda5c; }
+  .ho-g ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; }
+  .ho-g li { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; scroll-margin-top: 110px; content-visibility: auto; contain-intrinsic-size: auto 420px; }
+  .ho-g li:target { border-color: var(--ink); box-shadow: 0 0 0 4px var(--sign); } .fold li:nth-child(n + 7) { display: none; }
+  .ho-g li > :not(.ho-s) { margin-inline: 16px; }
+  /* 站牌：左邊是車站，圓點是飯店，線越長走越久（20 分鐘到底） */
+  .ho-s { --t: #1c62c4; position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 0 10px; min-height: 76px; padding: 10px 16px 12px; background: #eaf2fc; } .ho-s.on { --t: #c8321f; background: #fdf0ec; }
+  .ho-s svg { width: 40px; height: 40px; grid-row: 1 / 3; } .ho-s p { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0; line-height: 1.4; } .ho-s b { font-size: 1.06rem; overflow-wrap: anywhere; } .ho-s span { flex: none; color: var(--ink-2); } .ho-s strong { font-size: 1.45rem; line-height: 1; color: var(--ink); }
+  .ho-s.far p { grid-row: 1 / 3; } .ho-s i { position: relative; display: block; height: 5px; margin: 8px 6px 4px 0; border-radius: 3px; background: linear-gradient(90deg, var(--t) calc(var(--m) * 100%), #c9d3e2 0); } .ho-s i::before, .ho-s i::after { content: ''; position: absolute; top: 50%; width: 13px; height: 13px; border: 3px solid var(--t); background: #fff; transform: translate(-50%, -50%); } .ho-s i::before { left: 6px; border-radius: 3px; } .ho-s i::after { left: max(24px, calc(var(--m) * 100%)); border-radius: 50%; background: var(--t); }
+  .ho-g h3 { margin-top: 14px; font-size: 1.18rem; font-weight: 800; line-height: 1.45; overflow-wrap: anywhere; } .ho-b { margin-block: 2px 8px; color: var(--muted); line-height: 1.55; } .ho-b span { display: block; font-size: .94rem; overflow-wrap: anywhere; }
+  .ho-y, .ho-m { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 0 8px; } .ho-y b { padding: 2px 10px; border-radius: 6px; background: #fff0bd; } .ho-m span { padding: 2px 10px; border: 1px solid #b9c6da; border-radius: 6px; }
+  .ho-i { margin-block: 0 8px; line-height: 1.7; } .ho-x { margin-block: 0 8px; padding: 6px 12px; border-left: 5px solid #c8321f; background: #fdf0ee; font-weight: 700; }
+  .ho-v { display: grid; gap: 4px; margin-block: 0 8px; line-height: 1.55; } .ho-v b { display: inline-block; min-width: 4.2em; margin-right: 8px; color: #1b7a4b; } .ho-v .lo { color: #a14a00; }
+  .ho-k { display: flex; gap: 8px; margin-block: 0 4px; line-height: 1.5; } .ho-d { margin-block: 0 8px; } .ho-d a { display: inline-flex; align-items: center; min-height: 44px; line-height: 1.5; overflow-wrap: anywhere; }
+  .ho-u { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-block: auto 16px; } .ho-u a { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 4px 14px; white-space: nowrap; border: 2px solid var(--ink); border-radius: 8px; font-weight: 700; text-align: center; text-decoration: none; line-height: 1.35; } .ho-u .go { background: var(--ink); color: #fff; } .ho-tn { margin-block: -8px 14px; color: var(--muted); }
+  .ho-mo { display: none; width: 100%; margin-top: 16px; } .fold .ho-mo { display: flex; }
+  .hh { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 28px; border-radius: 16px; background: var(--sign); overflow: hidden; } .hh > div { padding: 36px 36px 32px; } .hh h1 { font-size: clamp(2rem, 4.4vw, 3.1rem); } .hh p { margin: 10px 0 0; line-height: 1.7; } .hh > img { width: 100%; height: 100%; max-height: 380px; object-fit: cover; }
+  .hh .pick { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  @media (max-width: 720px) {
+    .hh { grid-template-columns: minmax(0, 1fr); margin: 0 -16px; border-radius: 0; } .hh > img { order: -1; height: 190px; } .hh > div { padding: 18px 16px 20px; } .hh .pick { flex-wrap: nowrap; gap: 8px; margin-top: 14px; } .hh .pick .btn { width: auto; flex: 1 1 auto; padding: 8px 10px; }
+    .ho-f label { width: auto; flex: 1 1 40%; } .ho-g ul { grid-template-columns: minmax(0, 1fr); } .ho-w { flex-wrap: nowrap; margin-inline: -16px; padding: 2px 16px 8px; overflow-x: auto; scrollbar-width: none; } .ho-w button { flex: none; } .ho-a { margin-inline: -16px; padding-inline: 16px; }
+  }
 </style>
 <script>
-  const $ = (i: string) => document.getElementById(i) as HTMLSelectElement, g = $('ho-g'), c = $('ho-c'), p = $('ho-p'), all = $('ho-all'), out = $('ho-n'), box = [...document.querySelectorAll<HTMLDetailsElement>('.ho-g')], first = out.textContent!, was = box.map((b) => b.open);
-  const NEAR = JSON.parse($('ho-near').textContent!) as Record<string, { n: string; r?: number; ids: string[] }>; let near = '';
+  const $ = (i: string) => document.getElementById(i) as HTMLSelectElement, g = $('ho-g'), c = $('ho-c'), p = $('ho-p'), all = $('ho-all'), out = $('ho-n'), box = [...document.querySelectorAll<HTMLElement>('.ho-g')], first = out.textContent!, was = box.map((b) => b.classList.contains('fold')), tabs = [...document.querySelectorAll<HTMLElement>('.ho-ab')], want = [...document.querySelectorAll<HTMLElement>('.ho-w button')];
+  const NEAR = JSON.parse($('ho-near').textContent!) as Record<string, { n: string; r?: number; ids: string[] }>; let near = '', w = ''; const more = new Set<string>();
   function go() {
-    let n = 0; const z = NEAR[near], ids = z && new Set(z.ids), any = !!(g.value || c.value || p.value || z);
-    box.forEach((b, i) => { let k = 0; b.querySelectorAll<HTMLElement>('li').forEach((l) => { l.hidden = !!((ids && !ids.has(l.id)) || (c.value && !l.dataset.c!.split('|').includes(c.value)) || (p.value && !l.dataset.p)); if (!l.hidden) k++; }); b.hidden = !!(g.value && b.id !== g.value) || !k; b.querySelector('.ho-c')!.textContent = `${k} 間`; if (!b.hidden) { n += k; b.open = any || was[i]; } });
+    let n = 0; const z = NEAR[near], ids = z && new Set(z.ids), cond = !!(c.value || p.value || w || z), any = cond || !!g.value;
+    box.forEach((b, i) => { let k = 0; b.querySelectorAll<HTMLElement>('li').forEach((l) => { const f = l.dataset.f!; l.hidden = !!((ids && !ids.has(l.id)) || (c.value && !l.dataset.c!.split('|').includes(c.value)) || (p.value && !f.includes('p')) || [...w].some((x) => !f.includes(x))); if (!l.hidden) k++; }); b.hidden = !!(g.value && b.id !== g.value) || !k; b.querySelector('.ho-c')!.textContent = `${k} 間`; if (!b.hidden) n += k; b.classList.toggle('fold', was[i] && !any && !more.has(b.id)); });
+    tabs.forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.g === g.value && !z))); want.forEach((t) => t.setAttribute('aria-pressed', String(w.includes(t.dataset.w!))));
     all.hidden = !any; out.textContent = !any ? first : z ? `${z.n}附近 ${z.r} 公里內，${n} 間` : n ? `找到 ${n} 間` : '沒有符合的飯店，換個條件看看';
   }
+  const clear = () => { near = w = g.value = c.value = p.value = ''; };
   g.onchange = c.onchange = p.onchange = go;
-  all.onclick = () => { near = g.value = c.value = p.value = ''; if (location.hash) history.replaceState(null, '', location.pathname); go(); };
+  tabs.forEach((t) => { t.onclick = () => { near = ''; g.value = t.dataset.g!; go(); }; });
+  want.forEach((t) => { t.onclick = () => { const k = t.dataset.w!; w = w.includes(k) ? w.replace(k, '') : w + k; go(); }; });
+  document.querySelectorAll<HTMLElement>('.ho-mo').forEach((b) => { b.onclick = () => { const s = b.closest<HTMLElement>('.ho-g')!, l = s.querySelectorAll<HTMLElement>('li')[6]; more.add(s.id); go(); l?.querySelector('a')?.focus({ preventScroll: true }); }; });
+  all.onclick = () => { clear(); if (location.hash) history.replaceState(null, '', location.pathname); go(); };
   const hash = () => {
     const h = decodeURIComponent(location.hash.slice(1)), b = box.find((x) => x.id === h), l = !b && h.startsWith('h') && document.getElementById(h)?.closest('li');
-    if (h.startsWith('near-') && NEAR[h.slice(5)]) { near = h.slice(5); g.value = ''; go(); out.scrollIntoView({ block: 'center' }); }
-    else if (b) { near = ''; g.value = b.id; go(); b.scrollIntoView(); }
-    else if (l && l.closest('.ho-g')) { near = g.value = c.value = p.value = ''; go(); l.closest('details')!.open = true; l.scrollIntoView(); }
+    if (h.startsWith('near-') && NEAR[h.slice(5)]) { clear(); near = h.slice(5); go(); out.scrollIntoView({ block: 'center' }); }
+    else if (h.startsWith('f=')) { clear(); w = [...h.slice(2)].filter((x) => want.some((t) => t.dataset.w === x)).join(''); go(); }
+    else if (b) { clear(); g.value = b.id; go(); b.scrollIntoView(); tabs.find((t) => t.dataset.g === b.id)?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+    else if (l && l.closest('.ho-g')) { clear(); more.add(l.closest('.ho-g')!.id); go(); l.scrollIntoView(); }
   };
   addEventListener('hashchange', hash); hash();
 </script>
