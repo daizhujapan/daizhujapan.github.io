@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>澀谷 3D 導覽：從十字路口走到明治神宮｜大豆的1000個日本問題</title>
+<meta name="description" content="澀谷十字路口周邊的 3D 導覽：忠犬八公像、SHIBUYA SKY、109、宮下公園到明治神宮，可以轉動、放大，也能播放自動導覽。介紹、票價、時間和實景照片都在裡面。">
+<link rel="canonical" href="https://japan1000.com/3d/shibuya/">
+<link rel="icon" type="image/png" sizes="32x32" href="../../favicon-32.png">
+<meta property="og:type" content="website"><meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="澀谷 3D 導覽：從十字路口走到明治神宮"><meta property="og:description" content="可以轉動、放大，也能播放自動導覽。">
+<meta property="og:url" content="https://japan1000.com/3d/shibuya/"><meta property="og:image" content="https://japan1000.com/3d/shibuya/cover.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Sans+JP:wght@500&display=swap">
+<style>
+:root{color-scheme:light;--ink:#16181c;--sub:#5a5d63;--paper:#fff;--line:#dfe0e2;--tac:#ffc61a;--link:#0b5fae}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#8fbbe6;color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #0b5fae;outline-offset:2px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100%;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 390px;grid-template-areas:"v i" "c c"}
+#view{grid-area:v;position:relative;overflow:hidden;touch-action:none}
+</style></head><body><div id="app">
+<style>
+#home{position:absolute;right:16px;top:14px;z-index:8;min-height:44px;display:flex;align-items:center;padding:0 14px;background:#16181cd9;color:#fff;font-weight:700;font-size:15px;text-decoration:none}
+#top{position:absolute;left:20px;top:16px;right:20px;pointer-events:none;color:#fff;text-shadow:0 1px 3px #000a,0 0 18px #0007}
+h1{margin:0;font-weight:900;font-size:clamp(30px,4.2vw,50px);line-height:1.05}
+#top p{margin:6px 0 0;font-size:15px;font-weight:500}
+#cap{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:max-content;max-width:min(92%,980px);margin:0;padding:8px 18px;background:#0e1013d9;color:#fff;font-weight:700;font-size:clamp(18px,2.1vw,28px);line-height:1.4;text-align:center;text-wrap:balance}
+#cap span{display:block;font-weight:500;font-size:.66em;line-height:1.45}#cap .ja{color:#ffe296;font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif}#cap .en{color:#c8e4ff}
+.pin{position:absolute;left:0;top:0;border:0;padding:3px 10px 4px;background:#fff;color:var(--ink);font-size:14px;font-weight:700;line-height:1.5;white-space:nowrap;opacity:0;box-shadow:0 2px 8px #0005;will-change:transform}
+.pin::after{content:"";position:absolute;left:50%;top:100%;height:14px;border-left:2px solid #fff}
+.pin.on{background:var(--tac)}.pin.on::after{border-color:var(--tac)}
+#load{position:absolute;inset:0;z-index:9;display:grid;place-content:center;gap:14px;background:#16181c;color:#fff;text-align:center;font-weight:700;font-size:20px;padding:24px;transition:opacity .5s}#load.out{opacity:0}
+#load i{display:block;width:min(320px,70vw);height:14px;background:#33363c}#bar{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#fff 0 14px,#16181c 14px 22px)}
+</style>
+<main id="view"><div id="pins"></div><a id="home" href="/">回首頁</a><header id="top"><h1>澀谷 3D 導覽</h1><p>拖曳轉動，滾輪或雙指縮放，點標籤看景點</p></header><button id="pip" hidden aria-label="放大實景照片"><img id="pipImg" alt=""><span>實景</span></button><p id="cap" hidden aria-live="polite"></p><div id="big" hidden><img id="bigImg" alt=""><p id="bigCap"></p><button id="bigX">關閉</button></div>
+<div id="load"><span>正在蓋澀谷，<span id="pct">0%</span></span><span style="font-size:16px;font-weight:500">第一次開大約 22 MB，用手機看建議連 Wi-Fi</span><i><b id="bar"></b></i></div></main>
+<style>
+#info{grid-area:i;background:var(--paper);overflow-y:auto;padding:22px 24px 26px;border-left:12px solid var(--tac);scrollbar-width:thin}
+#info h2{margin:0;font-size:30px;line-height:1.15;font-weight:900}#sJa{margin:4px 0 0;color:var(--sub);font-size:14px}#sNo{float:right;color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums;margin-left:12px}
+#sLead{margin:14px 0 0;font-size:18px;font-weight:700;line-height:1.5}
+#ph{margin:14px 0 0}#ph img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;cursor:zoom-in;background:var(--line)}#ph figcaption{display:grid;gap:4px;padding-top:8px;font-size:15px}#phBy{font-size:13px}#phBy a{color:inherit}#phNext{justify-self:start;font:inherit;font-weight:700;min-height:40px;padding:0 14px;border:2px solid currentColor;background:none;color:inherit;cursor:pointer}
+#pip{position:absolute;right:16px;top:16px;width:232px;padding:0;border:4px solid #fff;background:#fff;cursor:zoom-in;box-shadow:0 4px 18px #0007}#pip img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}#pip span{position:absolute;left:0;top:0;background:#ffc61a;color:#16181c;font:700 14px/1 inherit;padding:6px 9px}#pip[hidden],#big[hidden],#ph[hidden]{display:none}
+#big{position:absolute;inset:0;background:#0c0e12f2;display:grid;grid-template-rows:minmax(0,1fr) auto;padding:14px;gap:10px;z-index:9}#big img{width:100%;height:100%;object-fit:contain;cursor:pointer}#bigCap{margin:0;color:#fff;text-align:center;font-size:16px}#bigCap a{color:#ffc61a;font-size:14px}#bigX{position:absolute;right:14px;top:14px;min-height:44px;padding:0 18px;border:0;background:#ffc61a;color:#16181c;font:700 16px/1 inherit;cursor:pointer}
+#sPts{margin:14px 0 0;padding:0;list-style:none}#sPts li{padding:9px 0 9px 24px;border-top:1px solid var(--line);position:relative}#sPts li::before{content:"";position:absolute;left:3px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--tac)}
+#sInfo{margin:6px 0 0}#sInfo div{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line)}dt{font-weight:900}dd{margin:0}
+#sSrc,.note{font-size:13px;line-height:1.6;color:var(--sub);margin:14px 0 0}#info a{color:var(--link)}
+#info h3{margin:26px 0 6px;font-size:19px;font-weight:900}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line)}.row b{font-weight:700}.row span{font-size:14px;color:var(--sub);grid-column:1/-1}.row em{font-style:normal;font-weight:900}
+</style>
+<aside id="info" aria-label="景點介紹"><span id="sNo"></span><h2 id="sName">澀谷全景</h2><p id="sJa"></p><p id="sLead"></p><figure id="ph" hidden><img id="phImg" alt="" loading="lazy"><figcaption><span id="phCap"></span><span id="phBy"></span><button id="phNext"></button></figcaption></figure><ul id="sPts"></ul><dl id="sInfo"></dl><p id="sSrc"></p>
+<h3>四個看路口的高處</h3>
+<div class="row"><b>SHIBUYA SKY</b><em>2,700 日圓起</em><span>229 公尺，露天。要先買票，夕陽最搶手</span></div>
+<div class="row"><b>MAG8 屋頂</b><em>1,800 日圓</em><span>離路口最近，附一杯飲料，不收現金</span></div>
+<div class="row"><b>SHIBU NIWA</b><em>免費</em><span>東急PLAZA 17 樓，戶外，到晚上 8 點</span></div>
+<div class="row"><b>Hikarie 11 樓</b><em>免費</em><span>室內大窗戶，下雨天也能看</span></div>
+<h3>過年去要注意</h3>
+<div class="row"><b>跨年倒數</b><em>取消</em><span>澀谷區 2026 年 12 月 10 日公告</span></div>
+<div class="row"><b>八公像</b><em>12/31–1/1</em><span>預定圍起來，早上 6 點到隔天凌晨 1 點</span></div>
+<div class="row"><b>宮下公園</b><em>12/29–1/3</em><span>屋頂公園休園</span></div>
+<p class="note">票價和時間是 2026 年 12 月 25 日查的，出發前請再看官網。</p>
+<p class="note">建築形狀、外牆照片、道路：<a href="https://www.mlit.go.jp/plateau/" target="_blank" rel="noopener">國土交通省 PLATEAU 澀谷區 2025</a>（加工）。地面和高度：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">國土地理院 空照圖、標高圖磚</a>（加工）。外牆照片是從空中斜拍的，有放大銳化；被前面房子擋住的地方，用同一棟或附近大樓的外牆補上，廣告停在拍攝當時。路口四角大樓的外牆、109 的圓塔、八公像、橫丁門面、鳥居的木紋、澀谷川岸邊的牆和 PARCO 的牆板，直接用實景照片加工（改過大小、角度和顏色，品牌、人臉換成自製字樣）：<a href="https://commons.wikimedia.org/wiki/File:Shibuya_Crossing_20241020.jpg" target="_blank" rel="noopener">Supanut Arunoprayote，CC BY 4.0</a>；<a href="https://commons.wikimedia.org/wiki/File:City_view_at_Shibuya_Crossing_up_from_the_Magnet_building_in_Shibuya,_Tokyo,_Japan,_2024_May.jpg" target="_blank" rel="noopener">Ximonic (Simo Räsänen)，CC BY-SA 4.0</a>；<a href="https://commons.wikimedia.org/wiki/File:The_Hachiko_statue_at_Shibuya,_Tokyo,_Japan.jpg" target="_blank" rel="noopener">Joli Rumi，CC BY-SA 4.0</a>；<a href="https://commons.wikimedia.org/wiki/File:Shibuya_Nonbei_Yokocho_(53085175407).jpg" target="_blank" rel="noopener">Dick Thomas Johnson，CC BY 2.0</a>；<a href="https://commons.wikimedia.org/wiki/File:Meiji_shrine_in_August_2007_5.jpg" target="_blank" rel="noopener">Syced，CC0</a>；<a href="https://commons.wikimedia.org/wiki/File:Shibuya_2026-0807.jpg" target="_blank" rel="noopener">Kenkinau，CC BY-SA 4.0</a>；<a href="https://commons.wikimedia.org/wiki/File:Dogenzaka-shita_Crossing_2020-04-19.jpg" target="_blank" rel="noopener">Asanagi，CC0</a>；<a href="https://commons.wikimedia.org/wiki/File:Shibuya_River_and_Shibuya_Stream.jpg" target="_blank" rel="noopener">Syced（澀谷川），CC0</a>；<a href="https://commons.wikimedia.org/wiki/File:Shibuya_Parco.jpg" target="_blank" rel="noopener">Syced（PARCO），CC0</a>。加工後的貼圖，沿用原照片的授權條件。澀谷川河道和步道、宮下公園屋頂、PARCO 的造型、中心街入口的柱子、代代木競技場的屋頂和鳥居，是照實景照片做的示意。一樓店面、直式招牌、大螢幕、橫丁店家、人、車、電車、工地、晚上亮的燈和地下河道也是示意。實景照片來自 Wikimedia Commons，作者和授權寫在每張照片下面，拍攝年份不同，現場可能已經改變。</p></aside>
+<style>
+#ctl{grid-area:c;background:var(--ink);color:#fff;padding:0 16px 12px;position:relative}
+#pbar{height:5px;margin:0 -16px;background:#3a3d43}#prog{height:100%;width:0;background:var(--tac)}
+#stops{display:flex;gap:6px;overflow-x:auto;padding:12px 0 10px;scrollbar-width:thin;scrollbar-color:#555 transparent;position:relative}
+#stops button{flex:none;min-height:44px;padding:0 14px;border:0;background:#2b2e34;color:#fff;font-weight:500}#stops button:hover{background:#3b3f47}#stops button[aria-pressed=true]{background:var(--tac);color:var(--ink);font-weight:900}
+.btns{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}.btns button{min-height:44px;padding:0 16px;border:2px solid #fff;background:transparent;font-weight:700}.btns button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#bPlay{background:#fff;color:var(--ink);min-width:116px;font-weight:900}
+.day{display:flex;align-items:center;gap:10px;flex:1 1 220px;max-width:380px;font-size:14px;font-weight:700;margin-left:auto}.day input{flex:1;height:44px;accent-color:var(--tac);margin:0}
+#ctl :focus-visible{outline-color:var(--tac)}
+@media(max-width:860px){#app{grid-template:minmax(0,1fr) minmax(0,34%) auto/minmax(0,1fr);grid-template-areas:"v" "i" "c"}#info{border-left:0;border-top:8px solid var(--tac);padding:14px 16px 18px}#info h2{font-size:24px}#sLead{font-size:16px;margin-top:8px}#top{left:16px;top:12px}#cap{bottom:12px;padding:6px 12px}.btns button{padding:0 12px}.day{flex-basis:100%;max-width:none;margin:0}.day input{height:32px}#ctl{padding-bottom:8px}#stops{padding:8px 0}}
+@media(max-width:860px) and (min-width:561px){.day{flex:1 1 180px}}
+@media(max-width:860px){#pip{width:112px;right:10px;top:66px;bottom:auto;border-width:3px}}
+@media(min-width:861px){#pip{display:none}}
+@media(max-width:560px){#top p,#bTop{display:none}.btns{gap:6px}.btns button{font-size:14px;padding:0 7px}#bPlay{min-width:76px}.pin{font-size:13px;padding:2px 7px 3px}}
+</style>
+<nav id="ctl" aria-label="導覽控制"><div id="pbar"><div id="prog"></div></div><div id="stops"></div>
+<div class="btns"><button id="bPlay">播放導覽</button><button id="bPrev">上一站</button><button id="bNext">下一站</button><button id="bValley" aria-pressed="false">看山谷</button><button id="bTri" aria-pressed="true">日英字幕</button><button id="bTop">從正上方看</button><label class="day" for="tod">白天<input id="tod" type="range" min="0" max="100" value="0" aria-label="從白天調到夜晚">夜晚</label></div></nav>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module" src="scene.js"></script>
+</body></html>
