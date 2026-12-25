@@ -12,6 +12,13 @@ import { regions, japan, icons, total } from '../lib/mapdata';
 const lines = byLine();
 const [first, ...rest] = articles;
 const popular = [...articles].sort((a, b) => a.pop - b.pop).slice(0, 5);
+// 首頁的 3D 區：d3 是互動模型，v 是影片文章；新做好的加在最前面
+const three = [
+  { n: '澀谷', p: '從十字路口走到明治神宮，16 個地方，可以自動播放。', d3: '/3d/shibuya/', v: null, img: '/3d/shibuya/cover.jpg' },
+  { n: '晴空塔', p: '一層一層拆開看，每家店在哪、門票怎麼買、一天怎麼排。', d3: '/3d/skytree/', v: bySlug['tokyo-skytree'], img: '/3d/skytree/cover.jpg' },
+  { n: '淺草寺', p: '照真實尺寸做的，從雷門走到本堂，出發前先走一遍。', d3: '/3d/sensoji/', v: null, img: '/3d/sensoji/cover.jpg' },
+  { n: '清水寺', p: '從清水坂走到音羽瀑布，看哪裡不用買票、哪裡最好拍。', d3: '', v: bySlug['kiyomizudera-3d-guide'], img: '' },
+];
 const quick = ['narita-or-haneda', 'q248-tax-free-refund', 'japan-hotel-tax', 'drive-in-japan', 'japan-with-parents-and-kids', 'japan-entry-card-q4'].map((s) => bySlug[s]);
 
 const origin = new URL(href('/'), Astro.site).href;
@@ -53,24 +60,41 @@ const ld = {
     </div>
   </section>
 
-  <section class="sec" aria-labelledby="sec-lines">
-    <div class="sec-head"><h2 id="sec-lines">八條路線，每一站都是一個答案</h2><p>照旅行會遇到的順序排，從訂機票到認識日本。最左邊是最新的一站。</p></div>
-    <div class="lines">{lines.map((l) => <LineRow line={l} />)}</div>
+  <section class="sec" aria-labelledby="sec-3d">
+    <div class="sec-head"><h2 id="sec-3d">出發前，先用 3D 走一遍</h2><p>3D 模型可以轉、可以放大，也有做成影片的。檔案比較大，用手機看建議連 Wi-Fi。</p></div>
+    <ul class="d3s">
+      {three.map((t) => (
+        <li class="d3">
+          <a class:list={["d3-img", t.n === "澀谷" && "d3-crop"]} href={t.d3 ? href(t.d3) : articleUrl(t.v!)} tabindex="-1" aria-hidden="true"><img src={t.img ? href(t.img) : thumb(t.v!.youtubeId)} width="1280" height="720" loading="lazy" decoding="async" alt="" /></a>
+          <h3>{t.n}</h3>
+          <p>{t.p}</p>
+          <div class="d3-go">
+            {t.d3 && <a class="btn btn-ink" href={href(t.d3)} aria-label={`打開${t.n} 3D 模型`}>打開 3D</a>}
+            {t.v && <a class:list={['btn', t.d3 ? 'btn-line' : 'btn-ink']} href={articleUrl(t.v)} aria-label={`看${t.n}影片，${t.v.duration}`}>看影片</a>}
+          </div>
+        </li>
+      ))}
+    </ul>
   </section>
 
   <section class="sec two" aria-label="最新和最多人看">
     <div>
-      <div class="sec-head"><h2>最近更新</h2><a class="more" href={href('/videos/')}>看全部影片</a></div>
+      <div class="sec-head"><h2>最近更新的影片</h2><a class="more" href={href('/videos/')}>看全部影片</a></div>
       <div class="grid grid-2">{rest.slice(0, 4).map((a) => <VideoCard a={a} />)}</div>
     </div>
     <div>
-      <div class="sec-head"><h2>最多人看</h2></div>
+      <div class="sec-head"><h2>最多人看的影片</h2></div>
       <ol class="top">
         {popular.map((a) => (
           <li style={`--c:${lineOf(a).c}`}><a href={articleUrl(a)}><img src={thumb(a.youtubeId, 'mqdefault')} width="320" height="180" loading="lazy" alt="" /><span><span class="code">{a.code}</span><b>{a.title}</b></span></a></li>
         ))}
       </ol>
     </div>
+  </section>
+
+  <section class="sec" aria-labelledby="sec-lines">
+    <div class="sec-head"><h2 id="sec-lines">八條路線，每一站都是一個答案</h2><p>照旅行會遇到的順序排，從訂機票到認識日本。最左邊是最新的一站。</p></div>
+    <div class="lines">{lines.map((l) => <LineRow line={l} />)}</div>
   </section>
 
   <section class="sec tools" aria-label="排行程的工具">
@@ -84,9 +108,6 @@ const ld = {
     <a class="tool" href={href('/tokyo/')}><Doodle n="tower" s={60} /><span><b>東京與近郊 {tokyo.length} 個景點</b>門票、營業時間、停車、團體價放在一張地圖上，可以篩選。</span></a>
 <a class="tool" href={href('/plan/')}><Doodle n="train" s={60} /><span><b>一鍵排行程</b>把想去的景點收起來，照位置、公休日和日落時間排好每一天。</span></a>
     <a class="tool" href={href('/hotels/')}><Doodle n="onsen" s={60} /><span><b>找飯店</b>全日本 {hotels.length.toLocaleString('en-US')} 間飯店和溫泉旅館，查地址、電話、停車場，還有官網或 Jalan 頁。</span></a>
-    <a class="tool" href={href('/3d/skytree/')}><Doodle n="tower" s={60} /><span><b>晴空塔 3D 樓層攻略</b>一層一層拆開看，每家店在哪、門票怎麼買、一天怎麼排。</span></a>
-    <a class="tool" href={href('/3d/shibuya/')}><Doodle n="train" s={60} /><span><b>澀谷 3D 導覽</b>從十字路口走到明治神宮，16 個地方，可以自動播放。</span></a>
-    <a class="tool" href={href('/3d/sensoji/')}><Doodle n="lantern" s={60} /><span><b>淺草寺 3D 模型</b>照真實尺寸做的，出發前先走一遍。</span></a>
   </section>
   <script>
     // 手機：路線先收起來，點一下展開那一條

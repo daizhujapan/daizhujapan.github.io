@@ -127,6 +127,18 @@ button, input, select { font: inherit; color: inherit; }
 .top b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px; font-size: .97rem; line-height: 1.5; font-weight: 600; }
 .top a:hover b { text-decoration: underline; text-underline-offset: .25em; }
 
+/* 首頁 3D */
+.d3s { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.d3 { display: flex; flex-direction: column; }
+.d3-img { display: block; border-radius: 10px; overflow: hidden; background: var(--line-2); }
+.d3-img img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.d3-crop { aspect-ratio: 16 / 9; } /* 封面圖右邊和下面是操作面板，只露出模型 */
+.d3-crop img { width: 168%; max-width: none; height: auto; aspect-ratio: auto; margin-top: -13.3%; }
+.d3 h3 { margin-top: 14px; font-size: 1.3rem; font-weight: 800; font-family: var(--head); line-height: 1.4; }
+.d3 p { margin: 4px 0 14px; color: var(--ink-2); line-height: 1.6; }
+.d3-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.d3-go .btn { flex: 1 1 auto; text-align: center; }
+
 /* 工具 */
 .tools { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 16px; }
 .tool { background: var(--mist); border-radius: 14px; padding: 26px 28px; text-decoration: none; color: var(--ink-2); }
@@ -334,7 +346,7 @@ button, input, select { font: inherit; color: inherit; }
   .toc a { font-size: 1.05rem; padding: 10px 0; }
   .toc li:not(:last-child)::before { top: 18px; bottom: -18px; }
 
-  .tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tools, .d3s { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .tool-map { grid-row: auto; grid-column: 1 / -1; }
   .routes a { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .more { padding: 9px 0; }
@@ -354,6 +366,11 @@ button, input, select { font: inherit; color: inherit; }
   .quick { gap: 0 18px; margin-top: 10px; }
   .grid, .grid-2, .tools { grid-template-columns: minmax(0, 1fr); }
   .tools { gap: 12px; }
+  .d3s { gap: 26px 14px; }
+  .d3 h3 { margin-top: 8px; }
+  .d3 p { display: none; }
+  .d3-go { flex-direction: column; margin-top: 8px; }
+  .d3-go .btn { padding-inline: 8px; }
   .tool { padding: 20px 22px; }
 
   /* 影片清單：第一支大圖，其餘左圖右字，好掃讀 */
