@@ -68,7 +68,7 @@
 "https://www.tokyo-skytree.jp/ticket/individual/",
 "https://www.tokyo-skytree.jp/group/general/"
 ],
-"d3":""
+"d3":"/3d/skytree/"
 },
 {
 "id":3,
@@ -102,7 +102,7 @@
 "child":"免費",
 "group":"—",
 "psrc":[],
-"d3":""
+"d3":"/3d/skytree/"
 },
 {
 "id":4,
@@ -139,7 +139,7 @@
 "https://www.sumida-aquarium.com/about/price/",
 "https://www.sumida-aquarium.com/about/group/"
 ],
-"d3":""
+"d3":"/3d/skytree/"
 },
 {
 "id":5,

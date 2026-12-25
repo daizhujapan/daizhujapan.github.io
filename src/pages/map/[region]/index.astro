@@ -9,6 +9,7 @@ import DayFilter from '../../../components/DayFilter.astro';
 import tokyo from '../../../data/tokyo100.json';
 import kanto from '../../../data/kanto.json';
 import rest from '../../../data/rest.json';
+import more from '../../../data/more.json';
 import { offDays, MAYBE } from '../../../lib/spotinfo';
 import POS from '../../../data/map-pos.json';
 import { href } from '../../../lib/site';
@@ -21,7 +22,7 @@ const gs = GROUPS.map(([g, id], i) => ({ g, id, i })).filter((x) => x.id === r.i
 const ADJ = (POS as unknown as Record<string, Record<string, [number, number, number, number, number]>>)[r.id] ?? {};
 const label: Record<string, string> = { '札幌・小樽・登別': '札幌小樽', '旭川・富良野': '旭川富良野', '知床・釧路・帶廣': '知床釧路', '石垣島與八重山': '石垣島', '慶良間群島': '慶良間', '中部與西海岸': '中部', '那霸與南部': '那霸', '淺草・晴空塔': '淺草', '上野・谷根千': '上野', '秋葉原・神田': '秋葉原', '東京車站・銀座': '銀座', '六本木・麻布': '六本木', '台場・豐洲': '台場' };
 const areas = r.areas.map((a) => ({ id: a.id, full: a.name, n: a.n, name: label[a.name] ?? a.name, icon: a.icon, href: href(`/map/${r.id}/${a.id}/`), p: ADJ[a.id] ?? ([a.c[0], a.c[1] - 16, 78, a.c[0], a.c[1] + 54] as [number, number, number, number, number]) }));
-const t100 = [...tokyo, ...kanto, ...rest];
+const t100 = [...tokyo, ...kanto, ...rest, ...more];
 const T = Object.fromEntries(t100.map((t) => [t.id, t]));
 const day = (t?: number) => (t ? { off: offDays(T[t].h).join(','), maybe: MAYBE[t] && JSON.stringify(MAYBE[t]) } : {});
 // 關東地圖中間是東京，點了或放大就進東京
@@ -48,7 +49,7 @@ const pins = r.areas.flatMap((a) => a.places.map((p, i) => ({ s: p.s, i: p.i, x:
   <section class="jm-tiles" aria-label="小分區">
     {r.areas.map((a, i) => <a class="jm-tile" href={href(`/map/${r.id}/${a.id}/`)} style={`--f:${tint(r.color, i)}`}><span class="jm-ic"><Doodle n={a.icon} s={50} /></span><span><b>{a.name}</b><small>{a.places.slice(0, 3).map((p) => p.s).join('、')}{a.n > 3 && <>，<span class="nw">共 {a.n} 個</span></>}</small></span></a>)}
   </section>
-  {gs.length > 0 && <section class="jm-stay"><h2>{r.name}住哪一區</h2><p>{beds.map((x) => x.n).join('、')}，各適合什麼人、去哪裡方便。</p><p><a class="btn btn-line" href={`${href('/stay/')}#g${gs[0].i + 1}`}>看住哪一區</a> {r.id === 'tokyo' && <a class="btn btn-line" href={href('/hotels/')}>東京連鎖飯店</a>}</p></section>}
+  {gs.length > 0 && <section class="jm-stay"><h2>{r.name}住哪一區</h2><p>{beds.map((x) => x.n).join('、')}，各適合什麼人、去哪裡方便。</p><p><a class="btn btn-line" href={`${href('/stay/')}#g${gs[0].i + 1}`}>看住哪一區</a> <a class="btn btn-line" href={href(['tokyo', 'hokkaido', 'okinawa'].includes(r.id) ? `/hotels/${r.id}/` : '/hotels/')}>{['tokyo', 'hokkaido', 'okinawa'].includes(r.id) ? `${r.name}的飯店` : '找飯店'}</a></p></section>}
   <MapExtra title={`整個${r.name}的題目`} items={r.extra} />
   <nav class="jm-next" aria-label="其他大分區"><h2>換個地方</h2><p>{regions.filter((x) => x !== r).map((x) => <a href={href(`/map/${x.id}/`)}>{x.name}</a>)}</p></nav>
   <Want />

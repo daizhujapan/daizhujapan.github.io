@@ -1,11 +1,20 @@
 ---
 import { ticket, hours, parking, clean, type Info } from '../lib/spotinfo';
 import intro from '../data/intro.json';
+import photos from '../data/photos.json';
 import { dur } from '../lib/plan';
+import { href } from '../lib/site';
 const { s, m } = Astro.props as { s: Info; m: number };
 const it = (intro as unknown as Record<string, { t: string; go: string; b?: [string, number, number, string] }>)[s.id];
+const ph = (photos as unknown as Record<string, { a: string; l: string; u?: string; p: string; c?: string }>)[s.id];
 const W: Record<string, string> = { am: '早上', day: '白天', pm: '下午', lunch: '中午', dinner: '晚餐', sunset: '傍晚', night: '晚上', open: '開園時' };
 ---
+{ph && (
+  <figure class="si-ph">
+    <img src={href(`/photos/${s.id}.webp`)} width="640" height="427" loading="lazy" decoding="async" alt={ph.c ?? `${s.name}的照片`} />
+    <figcaption>{ph.c && <b>{ph.c}</b>}<a href={ph.p} rel="noopener" target="_blank">照片：{ph.a}</a>{ph.u ? <a href={ph.u} rel="license noopener" target="_blank">{ph.l}</a> : <span>{ph.l}</span>}</figcaption>
+  </figure>
+)}
 <p class="si-t">{it.t}</p>
 <dl class="si">
   {it.b && <><dt class="best">建議</dt><dd class="best"><b>{W[it.b[0]]}去</b>{it.b[3]}</dd></>}

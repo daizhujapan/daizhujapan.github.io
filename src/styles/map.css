@@ -150,3 +150,10 @@
 .zm-nb.ed { gap: 2px; padding: 0 8px; min-height: 44px; border: 2px solid #2f5d50; border-radius: 10px; background: #fff; }
 .zm-nb.ed::before { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 3px 0 0 3px; transform: rotate(-45deg); } .zm-nb.ed.r { flex-direction: row-reverse; } .zm-nb.ed.r::before { transform: rotate(135deg); }
 .zm.go-out .zm-nb, .zm.go-in .zm-nb { opacity: 0; }
+/* 景點照片：Wikimedia Commons，作者和授權寫在下面 */
+.si-ph { margin: 10px 0 12px; }
+.si-ph img { display: block; width: 100%; height: auto; aspect-ratio: 640 / 427; object-fit: cover; border-radius: 10px; background: #eee6d6; }
+.si-ph figcaption { display: flex; flex-wrap: wrap; column-gap: 12px; font-size: 15px; line-height: 1.5; }
+.si-ph figcaption b { flex: 0 0 100%; font-weight: 700; padding-top: 6px; }
+.si-ph figcaption a, .si-ph figcaption span { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .si-ph { margin: 18px 0 10px -74px; } }

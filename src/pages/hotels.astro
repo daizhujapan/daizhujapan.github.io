@@ -1,76 +1,49 @@
 ---
 import Base from '../layouts/Base.astro';
 import { href } from '../lib/site';
-import { hotels, HG, parking } from '../lib/hotels';
-import { hotel } from '../lib/trip';
-const chains = [...new Set(hotels.map((h) => h.c))].map((c) => [c, hotels.filter((h) => h.c === c).length] as const).sort((a, b) => b[1] - a[1]);
-const gs = HG.map(([id, n, trip]) => { const l = hotels.filter((h) => h.g === id); return { id, n, trip, l: [...new Set(l.map((h) => h.s))].sort((a, b) => l.filter((h) => h.s === b).length - l.filter((h) => h.s === a).length).flatMap((s) => l.filter((h) => h.s === s)) }; });
-const gmap = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+import { hotels, PREFS, BIG, HG, inPref, prefName } from '../lib/hotels';
+const on = hotels.filter((h) => h.k === 'o').length, n = hotels.length.toLocaleString('en-US');
 ---
-<Base title="東京連鎖商務飯店" description={`東京 ${hotels.length} 間連鎖商務飯店：${chains.map((c) => c[0]).join('、')}。分區整理地址、電話、停車場和官網。`}>
+<Base title="日本飯店" description={`日本 47 個都道府縣 ${n} 間飯店和溫泉旅館：東橫INN、APA、Route Inn、Super Hotel 等連鎖飯店，照地區整理地址、電話和停車場。`}>
   <header class="page-head">
-    <h1>東京連鎖商務飯店</h1>
-    <p>{hotels.length} 間，照地區排好，列出地址、電話、停車場和官網。資料是 2026 年 12 月 24 日從各家官網整理的。</p>
-    <p><a class="btn btn-line" href={href('/stay/')}>還沒決定住哪一區？</a></p>
+    <h1>日本飯店</h1>
+    <p>{n} 間飯店和溫泉旅館，47 個都道府縣都有。每間列出地址、電話、停車場，還有官網或 Jalan 頁。</p>
+    <p class="pick"><a class="btn btn-ink" href={href('/hotels/onsen/')}>只看溫泉旅館（{on} 間）</a><a class="btn btn-line" href={href('/stay/')}>還沒決定住哪一區？</a></p>
   </header>
-  <form class="ho-f" aria-label="篩選飯店" onsubmit="return false">
-    <label>地區<select class="field" id="ho-g"><option value="">全部</option>{gs.map((g) => <option value={g.id}>{g.n}（{g.l.length}）</option>)}</select></label>
-    <label>連鎖<select class="field" id="ho-c"><option value="">全部</option>{chains.map(([c, n]) => <option value={c}>{c}（{n}）</option>)}</select></label>
-    <label>停車場<select class="field" id="ho-p"><option value="">不限</option><option value="1">有停車場</option></select></label>
+  <form class="hx" role="search" onsubmit="return false">
+    <label for="hx-q">找飯店</label>
+    <input class="field" id="hx-q" type="search" autocomplete="off" placeholder="例如：博多、加賀屋" />
   </form>
-  <p id="ho-n" class="ho-n" role="status">共 {hotels.length} 間，點地區打開</p>
-  {gs.map((g) => (
-    <details class="ho-g" id={g.id}>
-      <summary><h2>{g.n}</h2><span class="ho-c">{g.l.length} 間</span></summary>
-      <p class="ho-t">{g.trip.map(([k, n]) => <a href={hotel(k)} target="_blank" rel="sponsored noopener">到 Trip.com 看{n}的房價</a>)}</p>
-      <ul>
-        {g.l.map((h) => (
-          <li data-c={h.c} data-p={h.p === 'y' || h.p === 'c' ? '1' : undefined}>
-            <h3>{h.n}</h3>
-            <p class="ho-s">{h.s}，{h.c}<span lang="ja">{h.j}</span></p>
-            {h.x && <p class="ho-x">{h.x}</p>}
-            <dl>
-              <dt>地址</dt><dd><a href={gmap(`${h.j} ${h.a}`)} target="_blank" rel="noopener" lang="ja">{h.a}</a></dd>
-              <dt>電話</dt><dd><a href={`tel:+81${h.t.replace(/\D/g, '').slice(1)}`}>{h.t}</a></dd>
-              <dt>停車</dt><dd class="ho-d">{parking(h)}</dd>
-            </dl>
-            <p class="ho-u"><a href={h.u} target="_blank" rel="noopener">官方網站</a></p>
-          </li>
-        ))}
-      </ul>
-    </details>
-  ))}
-  <div class="notice">
-    <p>停車場和費用會變，開車去之前請打電話確認。中文店名有些是我們翻的，訂房時請對照日文店名。APA 還沒收錄。</p>
-    <p>「到 Trip.com 看房價」是推廣連結，你透過它訂房，我們會有分潤。官方網站不是推廣連結。</p>
+  <p id="hx-n" class="hx-n" role="status"></p>
+  <ul id="hx-l" class="hx-l"></ul>
+  <div id="hx-b">
+    {BIG.map(([t, s]) => <section class="hx-g"><h2>{t}</h2><ul>{s.split(' ').map((p) => <li><a href={href(`/hotels/${p}/`)}><b>{prefName[p]}</b><span>{inPref(p).length} 間</span></a></li>)}</ul></section>)}
   </div>
 </Base>
-
+<script type="application/json" id="hx-d" set:html={JSON.stringify({ p: PREFS, z: HG.map((x) => x[0]), b: href('/') })} />
 <style is:global>
-  .ho-f { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 820px; margin-top: 28px; padding: 20px; background: var(--mist); border-radius: 14px; }
-  .ho-f label { display: grid; gap: 6px; min-width: 0; font-weight: 700; } .ho-f .field { min-width: 0; font-weight: 400; }
-  .ho-n { margin: 18px 0 10px; font-weight: 700; }
-  .ho-g { border-top: 2px solid var(--line); scroll-margin-top: 80px; } .ho-g:last-of-type { border-bottom: 2px solid var(--line); }
-  .ho-g summary { display: flex; align-items: center; gap: 14px; min-height: 64px; cursor: pointer; list-style: none; } .ho-g summary::-webkit-details-marker { display: none; }
-  .ho-g summary::after { content: ''; width: 10px; height: 10px; margin: 0 8px 4px auto; border: solid var(--ink); border-width: 0 3px 3px 0; transform: rotate(45deg); } .ho-g[open] summary::after { transform: rotate(225deg); margin-bottom: -4px; }
-  .ho-g h2 { font-size: 1.3rem; font-weight: 800; } .ho-c { flex: none; color: var(--muted); }
-  .ho-t { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0; } .ho-t a, .ho-u a, .ho-g dd a { display: inline-flex; align-items: center; min-height: 44px; }
-  .ho-g ul { list-style: none; margin: 0; padding: 0 0 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
-  .ho-g li { padding: 18px 0 10px; border-top: 1px solid var(--line); } .ho-g li[hidden], .ho-g[hidden] { display: none; }
-  .ho-g h3 { margin: 0; font-size: 1.14rem; font-weight: 800; line-height: 1.5; } .ho-s { margin: 2px 0 6px; color: var(--muted); line-height: 1.6; } .ho-s span { display: block; }
-  .ho-x { margin: 0 0 6px; padding: 6px 12px; border-left: 5px solid #c8321f; background: #fdf0ee; font-weight: 700; }
-  .ho-g dl { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 0 8px; align-items: center; margin: 0; line-height: 1.6; } .ho-g dt { color: var(--muted); font-weight: 700; align-self: start; padding-top: 9px; } .ho-g dd { margin: 0; } .ho-d { padding: 9px 0; }
-  .ho-u { margin: 0; }
-  @media (max-width: 720px) { .ho-f { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; } .ho-f label:first-child { grid-column: 1 / -1; } .ho-g ul { grid-template-columns: minmax(0, 1fr); } }
+  .hx { max-width: 640px; margin-top: 28px; padding: 20px; background: var(--mist); border-radius: 14px; display: grid; gap: 6px; } .hx label { font-weight: 700; }
+  .hx-n { margin: 14px 0 0; font-weight: 700; } .hx-n:empty { display: none; }
+  .hx-l { list-style: none; margin: 8px 0 0; padding: 0; max-width: 640px; } .hx-l a { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); text-decoration: none; line-height: 1.6; } .hx-l b { display: block; text-decoration: underline; text-underline-offset: 4px; } .hx-l span { color: var(--muted); }
+  .hx-g { margin-top: 36px; } .hx-g h2 { margin: 0 0 6px; font-size: 1.3rem; font-weight: 800; }
+  .hx-g ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 28px; border-top: 2px solid var(--line); }
+  .hx-g a { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 52px; border-bottom: 1px solid var(--line); text-decoration: none; } .hx-g a:hover b { text-decoration: underline; } .hx-g span { color: var(--muted); }
 </style>
 <script>
-  const $ = (i: string) => document.getElementById(i) as HTMLSelectElement, g = $('ho-g'), c = $('ho-c'), p = $('ho-p'), box = [...document.querySelectorAll<HTMLDetailsElement>('.ho-g')];
-  function go(open = true) {
-    let n = 0; const any = g.value || c.value || p.value;
-    box.forEach((b) => { let k = 0; b.querySelectorAll<HTMLElement>('li').forEach((l) => { l.hidden = !!((c.value && l.dataset.c !== c.value) || (p.value && !l.dataset.p)); if (!l.hidden) k++; }); b.hidden = !!(g.value && b.id !== g.value) || !k; b.querySelector('.ho-c')!.textContent = `${k} 間`; if (!b.hidden) { n += k; if (open) b.open = !!any; } });
-    document.getElementById('ho-n')!.textContent = any ? (n ? `找到 ${n} 間` : '沒有符合的飯店，換個條件看看') : `共 ${n} 間，點地區打開`;
+  type H = [string, string, string, number, string];
+  const $ = (i: string) => document.getElementById(i)!, q = $('hx-q') as HTMLInputElement, D = JSON.parse($('hx-d').textContent!) as { p: [string, string][]; z: string[]; b: string };
+  const z = location.hash.slice(1); if (D.z.includes(z)) location.replace(`${D.b}hotels/tokyo/#${z}`);
+  let all: (H & { s?: string })[] | undefined, wait: Promise<void> | undefined;
+  const V: Record<string, string> = { 台: '臺', 澤: '沢', 濱: '浜', 廣: '広', 縣: '県', 國: '国', 櫻: '桜', 圓: '円', 鹽: '塩', 鐵: '鉄', 驛: '駅', 站: '駅', 豐: '豊', 瀨: '瀬', 德: '徳', 龍: '竜', 藏: '蔵', 島: '島', 關: '関', 橫: '横', 東: '東', 榮: '栄', 惠: '恵', 會: '会', 靜: '静', 黑: '黒', 讚: '讃', 飯: '飯', 舘: '館', 館: '館', 溫: '温', 淺: '浅', 澀: '渋', 齋: '斎', 繩: '縄', 兒: '児', 佛: '仏', 圖: '図', 條: '条', 鄉: '郷', 輕: '軽', 井: '井', 御: '御' };
+  const norm = (s: string) => [...s.normalize('NFKC').toLowerCase().replace(/[\s・･\-－()（）]/g, '')].map((c) => V[c] ?? c).join('');
+  const load = () => (wait ??= fetch(`${D.b}hotels.json`).then((r) => r.json()).then((j: H[]) => { all = j; all.forEach((h) => { h.s = norm(h[1] + '|' + h[2] + '|' + D.p[h[3]][1] + h[4]); }); }).catch(() => { wait = undefined; $('hx-n').textContent = '飯店清單載入失敗，請再打一次'; }));
+  async function find() {
+    const w = q.value.trim().split(/\s+/).map(norm).filter(Boolean); $('hx-b').hidden = !!w.length;
+    if (!w.length) { $('hx-n').textContent = ''; $('hx-l').replaceChildren(); return; }
+    await load(); if (!all || q.value.trim().split(/\s+/).map(norm).join() !== w.join()) return;
+    const r = all.filter((h) => w.every((x) => h.s!.includes(x)));
+    $('hx-n').textContent = r.length ? (r.length > 40 ? `找到 ${r.length} 間，先列 40 間，多打幾個字會更準` : `找到 ${r.length} 間`) : '找不到，換店名或地名試試';
+    $('hx-l').replaceChildren(...r.slice(0, 40).map((h) => { const li = document.createElement('li'), a = document.createElement('a'), b = document.createElement('b'), s = document.createElement('span'); a.href = `${D.b}hotels/${D.p[h[3]][0]}/#${h[0]}`; b.textContent = h[1]; s.textContent = `${D.p[h[3]][1]} ${h[4]}`; a.append(b, s); li.append(a); return li; }));
   }
-  g.onchange = c.onchange = p.onchange = () => go();
-  const hash = () => { const b = box.find((x) => '#' + x.id === location.hash); if (b) { g.value = b.id; go(); b.scrollIntoView(); } };
-  addEventListener('hashchange', hash); hash();
+  q.onfocus = () => { load(); }; q.oninput = find; if (q.value) find();
 </script>

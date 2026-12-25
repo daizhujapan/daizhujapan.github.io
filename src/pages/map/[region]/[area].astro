@@ -11,15 +11,17 @@ import intro from '../../../data/intro.json';
 import tokyo from '../../../data/tokyo100.json';
 import kanto from '../../../data/kanto.json';
 import rest from '../../../data/rest.json';
+import more from '../../../data/more.json';
 import { offDays, MAYBE } from '../../../lib/spotinfo';
 import { href, bySlug, sectionId } from '../../../lib/site';
-import { inArea } from '../../../lib/hotels';
+import { inArea, inPref, prefName } from '../../../lib/hotels';
 import { regions, type Region, type Area } from '../../../lib/mapdata';
 export function getStaticPaths() { return regions.flatMap((r) => r.areas.map((a) => ({ params: { region: r.id, area: a.id }, props: { r, a } }))); }
 const { r, a } = Astro.props as { r: Region; a: Area };
 const pref = ['tokyo', 'hokkaido', 'okinawa'].includes(r.id) ? r.name : a.name;
+const tk = r.id === 'tokyo', P = ['tokyo', 'hokkaido', 'okinawa'].includes(r.id) ? r.id : a.id, bed = tk ? inArea(a.id) : inPref(P).length;
 const gmap = (p: Area['places'][number]) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.ja ?? `${p.name} ${pref}`)}`;
-const t100 = [...tokyo, ...kanto, ...rest];
+const t100 = [...tokyo, ...kanto, ...rest, ...more];
 const T = Object.fromEntries(t100.map((t) => [t.id, t]));
 const day = (t?: number) => (t ? { off: offDays(T[t].h).join(','), maybe: MAYBE[t] && JSON.stringify(MAYBE[t]) } : {});
 const SITE = intro as unknown as Record<string, { u?: string }>;
@@ -56,9 +58,9 @@ const art = (l: [string, string, number?]) => { const x = bySlug[l[0]], s = l[2]
       ))}
     </ul>
   </div>
-  {r.id === 'tokyo' && inArea(a.id) > 0 && <section class="jm-stay"><h2>住這一帶</h2><p>整理了 {inArea(a.id)} 間連鎖商務飯店，有地址、電話和停車場。</p><p><a class="btn btn-line" href={href(`/hotels/#${a.id}`)}>看{a.name}的連鎖飯店</a></p></section>}
+  {bed > 0 && <section class="jm-stay"><h2>住這一帶</h2><p>整理了{tk ? '' : prefName[P]} {bed} 間飯店，有地址、電話和停車場。</p><p><a class="btn btn-line" href={href(`/hotels/${P}/${tk ? `#${a.id}` : ''}`)}>看{tk ? a.name : prefName[P]}的飯店</a></p></section>}
   <MapExtra title={`${a.name}的其他題目`} items={a.extra} />
   <nav class="jm-next" aria-label="附近的小分區"><h2>{r.name}的其他地方</h2><p>{r.areas.filter((x) => x !== a).map((x) => <a href={href(`/map/${r.id}/${x.id}/`)}>{x.name}</a>)}</p></nav>
-  <p class="jm-note">這是手繪示意圖，出發請用 Google 地圖導航。地形資料：Natural Earth（公有領域）；景點定位：國土地理院。</p>
+  <p class="jm-note">這是手繪示意圖，出發請用 Google 地圖導航。地形資料：Natural Earth（公有領域）；景點定位：國土地理院。照片來自 Wikimedia Commons，作者和授權寫在每張照片下面，都裁切、縮小過。</p>
   <Want />
 </Base>

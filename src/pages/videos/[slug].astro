@@ -97,7 +97,7 @@ const ld = {
     <div class="answer">
       <h2>先看答案</h2>
       <p>{a.summary}</p>
-      <p class="pick"><a class="btn btn-ink" id="go-play" href="#player">看影片（{a.duration}）</a><a class="btn btn-line" href="#text">看文字（約 {readMin} 分鐘）</a></p>
+      <p class="pick"><a class="btn btn-ink" id="go-play" href="#player">看影片（{a.duration}）</a><a class="btn btn-line" href="#text">看文字（約 {readMin} 分鐘）</a>{(a as any).d3 && <a class="btn btn-line" href={href((a as any).d3)}>打開 3D 模型</a>}</p>
     </div>
 
     <div class="watch">

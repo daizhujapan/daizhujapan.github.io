@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import HotelList from '../../components/HotelList.astro';
+import HotelNote from '../../components/HotelNote.astro';
+import { href } from '../../lib/site';
+import { PREFS, inPref, type Group } from '../../lib/hotels';
+const rank = (y?: string[]) => Number(y?.find((t) => t.startsWith('百選'))?.match(/\d+/)?.[0] ?? 999);
+const gs: Group[] = PREFS.map(([p, n]) => ({ id: p, n, l: inPref(p).filter((h) => h.k === 'o').sort((a, b) => rank(a.y) - rank(b.y)) })).filter((g) => g.l.length);
+const n = gs.reduce((s, g) => s + g.l.length, 0);
+---
+<Base title="日本溫泉旅館" description={`日本 ${n} 間知名溫泉旅館，照縣整理地址、電話、停車場，標出百選旅館和五星之宿。`}>
+  <header class="page-head">
+    <h1>日本溫泉旅館</h1>
+    <p>{n} 間知名溫泉旅館，照縣排好。可以只看百選旅館或五星之宿。2026 年 12 月 25 日整理。</p>
+    <p class="pick"><a class="btn btn-line" href={href('/hotels/')}>看全部飯店</a></p>
+  </header>
+  <HotelList groups={gs} by="縣" />
+  <HotelNote onsen />
+</Base>

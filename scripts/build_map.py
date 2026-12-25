@@ -1,5 +1,5 @@
 """手繪日本地圖資料：python3 scripts/build_map.py（需要 shapely）→ src/data/map.json
-景點改了（spots.json、tokyo100.json、kanto.json、rest.json、articles.json）就重跑一次。地形：Natural Earth（公有領域）。"""
+景點改了（spots.json、tokyo100.json、kanto.json、rest.json、more.json、articles.json）就重跑一次。地形：Natural Earth（公有領域）。"""
 import json, math, os, re, sys, zlib
 from collections import OrderedDict, defaultdict
 from shapely.geometry import shape, Point, Polygon, MultiPolygon, box, LineString
@@ -117,7 +117,7 @@ def nbr(g,d,n,u,H,me=None):
             if w[0]>9 and all(math.hypot(w[1]-v[0],w[2]-v[1])>95 for v in o) and len(o)<22: o.append([round(w[1]),round(w[2]),round(w[0])])
     return dict(d=d,n=n,u=u,p=o,**({'j':1} if me is None or g.distance(me)<14 else {}))
 # ── 景點 ────────────────────────────────────────────
-spots=J('src/data/spots.json'); t100=J('src/data/tokyo100.json')+J('src/data/kanto.json')+J('src/data/rest.json'); # 東京 100 是 1–100，關東 201 起，其他地方 301 起
+spots=J('src/data/spots.json'); t100=J('src/data/tokyo100.json')+J('src/data/kanto.json')+J('src/data/rest.json')+J('src/data/more.json'); # 東京 100 是 1–100，關東 201 起，其他地方 301 起，2026-12-25 補的 801 起
 art={a['q']:a for a in J('src/data/articles.json') if a['q']}
 for s in spots:
     if s['name']=='大沼公園': s['lat'],s['lng']=41.975,140.669   # 原資料落在苫小牧附近的同名地點
@@ -178,7 +178,7 @@ def pic(n,t):
 ARTS=J('src/data/articles.json'); SKIP={'櫻島','日本橋','大山','萩','堺','伊賀','今治','大間','三崎','有田','中之島','新世界','深川','甲府','大曲','遠野','飫肥','人吉','出島','呼子','出石','赤穗','白濱','串本','信樂','佐原','鴨川','銚子','秩父','帶廣','增毛','夕張','積丹','花卷','內子','尾道','竹原','境港','柳川','唐津','天草','阿蘇'}
 SYN={'東京巨蛋城':['東京巨蛋'],'日本環球影城':['環球影城','環球'],'東京迪士尼樂園':['迪士尼'],'東京迪士尼海洋':['迪士尼海洋'],'川越藏造老街':['川越'],'鎌倉大佛':['鎌倉大佛'],'大涌谷':['大涌谷'],'淺草寺':['淺草寺'],'成田機場':['成田機場','成田'],'羽田機場':['羽田機場','羽田'],'澀谷十字路口':['澀谷十字路口'],'京都鐵道博物館':['京都鐵道博物館'],'首里城':['首里城'],'渡嘉敷島':['渡嘉敷'],'美國村':['美國村'],'札幌雪祭':['札幌雪祭']}
 D7,XM,FM,NH='q007-tokyo-day-trips','japan-christmas-2026','tokyo-first-meal-top5','narita-or-haneda'
-MAN={'川越藏造老街時之鐘':[(D7,2)],'川越冰川神社':[(D7,2)],'川越時之鐘':[(D7,2)],'鎌倉大佛':[(D7,3)],'鶴岡八幡宮':[(D7,3)],'長谷寺（鎌倉）':[(D7,3)],'鎌倉高校前平交道':[(D7,3)],'新江之島水族館':[(D7,3)],'箱根神社':[(D7,4)],'箱根海賊船':[(D7,4)],'雕刻之森美術館':[(D7,4)],'箱根小涌園Yunessun':[(D7,4)],'日光東照宮':[(D7,6)],'華嚴瀑布':[(D7,6)],'日光紅葉':[(D7,6)],'東京晴空塔':[(FM,4)],'六本木之丘展望台':[(XM,8)],'東京車站丸之內站舍':[(XM,8)],'澀谷十字路口忠犬八公像':[(XM,8)],'銀座中央通':[(XM,3),(FM,5)],'台場海濱公園':[('tokyo-2026-new-spots',3)],'上野恩賜公園':[(NH,3)],'新宿車站':[(FM,2)],'能登半島':[('noto-kagaya',4)]}
+MAN={'川越藏造老街時之鐘':[(D7,2)],'川越冰川神社':[(D7,2)],'川越時之鐘':[(D7,2)],'鎌倉大佛':[(D7,3)],'鶴岡八幡宮':[(D7,3)],'長谷寺（鎌倉）':[(D7,3)],'鎌倉高校前平交道':[(D7,3)],'新江之島水族館':[(D7,3)],'箱根神社':[(D7,4)],'箱根海賊船':[(D7,4)],'雕刻之森美術館':[(D7,4)],'箱根小涌園Yunessun':[(D7,4)],'日光東照宮':[(D7,6)],'華嚴瀑布':[(D7,6)],'日光紅葉':[(D7,6)],'東京晴空塔':[('tokyo-skytree',None),(FM,4)],'東京晴空街道':[('tokyo-skytree',7)],'墨田水族館':[('tokyo-skytree',11)],'六本木之丘展望台':[(XM,8)],'東京車站丸之內站舍':[(XM,8)],'澀谷十字路口忠犬八公像':[(XM,8)],'銀座中央通':[(XM,3),(FM,5)],'台場海濱公園':[('tokyo-2026-new-spots',3)],'上野恩賜公園':[(NH,3)],'新宿車站':[(FM,2)],'能登半島':[('noto-kagaya',4)]}
 def np_36(v):
     o=''
     while v: v,r=divmod(v,36); o='0123456789abcdefghijklmnopqrstuvwxyz'[r]+o
@@ -186,10 +186,11 @@ def np_36(v):
 def links(n):
     if n=='鐵道博物館（大宮）': return []
     mm=MAN.get(KEY(n)) or MAN.get(n)
-    if mm: return [[a,next(x['short'] for x in ARTS if x['slug']==a),i] for a,i in mm]
+    if mm: return [[a,next(x['short'] for x in ARTS if x['slug']==a)]+([i] if i else []) for a,i in mm]
     k=KEY(n); ks=SYN.get(k,[k]); o=[]
     if k in SKIP or len(k)<2: return o
     for a in ARTS:
+        if a['slug']=='tokyo-skytree': continue # 只用 MAN 指定，不然鹿兒島的天文館、羽田機場會連錯
         best=None
         for i,x in enumerate(a['sections']):
             body=[p for p in x['p']]; sc=0

@@ -3,8 +3,7 @@ import Base from '../layouts/Base.astro';
 import { href } from '../lib/site';
 import { AREAS, GROUPS } from '../lib/stay';
 import { hotel } from '../lib/trip';
-import { inArea } from '../lib/hotels';
-const HO: Record<string, string> = { ueno: 'ueno', asakusa: 'asakusa', tokyo: 'ginza', shinjuku: 'shinjuku', ikebukuro: 'shinjuku', shibuya: 'shibuya', shinagawa: 'shinagawa' };
+import { NEAR } from '../lib/hotels';
 const gs = GROUPS.map(([g, r], i) => ({ g, r, id: `g${i + 1}`, l: AREAS.filter((x) => x.g === g) }));
 ---
 <Base title="日本住哪一區" description={`日本自由行住哪一區：${gs.map((x) => x.g).join('、')}，共 ${AREAS.length} 個住宿區，各適合什麼人、去哪裡方便。`}>
@@ -24,7 +23,7 @@ const gs = GROUPS.map(([g, r], i) => ({ g, r, id: `g${i + 1}`, l: AREAS.filter((
             <p><b>適合</b>{a.f}</p>
             <p><b>方便</b>{a.to}</p>
             <a href={hotel(a.k)} target="_blank" rel="sponsored noopener" aria-label={`到 Trip.com 看${a.n}的飯店和房價`}>看飯店和房價</a>
-            {HO[a.k] && <a href={href(`/hotels/#${HO[a.k]}`)}>附近的連鎖飯店（{inArea(HO[a.k])} 間）</a>}
+            {NEAR[a.k].ids.length > 0 && <a href={href(`/hotels/${NEAR[a.k].P}/#near-${a.k}`)}>附近 {NEAR[a.k].r} 公里內的飯店（{NEAR[a.k].ids.length} 間）</a>}
           </li>
         ))}
       </ul>
@@ -41,7 +40,6 @@ const gs = GROUPS.map(([g, r], i) => ({ g, r, id: `g${i + 1}`, l: AREAS.filter((
   .st-l li { padding: 18px 0 10px; border-top: 2px solid var(--line); }
   .st-l h3 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 800; } .st-l h3 span { margin-left: 10px; padding: 1px 8px; border-radius: 6px; background: var(--mist); font-size: 1rem; font-weight: 700; }
   .st-l p { margin: 4px 0 0; display: grid; grid-template-columns: 2.6em minmax(0, 1fr); gap: 0 8px; line-height: 1.65; } .st-l p b { color: var(--muted); font-weight: 700; }
-  .st-l a + a { margin-left: 20px; }
-  .st-l a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; }
+  .st-l a { margin-right: 20px; display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; }
   @media (max-width: 720px) { .st-l { grid-template-columns: minmax(0, 1fr); } }
 </style>

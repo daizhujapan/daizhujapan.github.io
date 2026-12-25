@@ -133,11 +133,11 @@ button, input, select { font: inherit; color: inherit; }
 .tool .doodle { flex: none; overflow: visible; }
 .tool:not(.tool-map) { display: flex; align-items: flex-start; gap: 18px; }
 .tool b { display: block; color: var(--ink); font-size: 1.2rem; font-weight: 800; margin-bottom: 4px; }
+.tool:last-child { grid-column: 1 / -1; }
 .tool:hover b { text-decoration: underline; text-underline-offset: .25em; }
 .tool-map { grid-row: span 2; background: #c4e7f1 url(/crayon.png); color: var(--ink); display: flex; flex-direction: column; gap: 16px; overflow: hidden; }
 .tool-map > svg { width: 100%; max-height: 300px; }
 .tool-map > svg > path { stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
-.tool:last-child { grid-column: 2 / -1; }
 
 /* 內頁開頭 */
 .page-head { padding: 52px 0 8px; max-width: 46em; }
@@ -268,6 +268,12 @@ button, input, select { font: inherit; color: inherit; }
 .links span { overflow-wrap: anywhere; }
 
 /* 頁尾 */
+.talk { margin-top: 112px; background: var(--mist); }
+.talk .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; padding-block: 44px; }
+.talk h2 { margin: 0 0 4px; font-size: 1.5rem; font-weight: 800; } .talk p { margin: 0; }
+.talk-b { display: flex; flex-wrap: wrap; gap: 12px; }
+.talk + .site-footer { margin-top: 0; }
+@media (max-width: 720px) { .talk { margin-top: 72px; } .talk-b { width: 100%; } .talk-b .btn { flex: 1 1 auto; min-height: 52px; } }
 .site-footer { margin-top: 112px; background: var(--ink); color: #c6d0e4; }
 .foot { display: grid; grid-template-columns: 1.4fr 1fr 1.4fr; gap: 40px; padding-block: 56px 36px; }
 .foot a { color: #fff; text-decoration: none; display: inline-block; padding: 5px 0; }
@@ -331,7 +337,6 @@ button, input, select { font: inherit; color: inherit; }
 
   .tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .tool-map { grid-row: auto; grid-column: 1 / -1; }
-  .tool:last-child { grid-column: 1 / -1; }
   .routes a { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .more { padding: 9px 0; }
   .foot { grid-template-columns: 1fr 1fr; }

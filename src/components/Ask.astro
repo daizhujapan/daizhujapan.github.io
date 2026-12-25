@@ -1,0 +1,18 @@
+---
+/** 問大豆：LINE 連結填在 src/data/site.json 的 links.line，沒填就只放 Email 和聯絡頁 */
+import { site, href } from '../lib/site';
+const line = site.links.line;
+---
+<section class="talk" aria-labelledby="talk-t">
+  <div class="wrap">
+    <div>
+      <h2 id="talk-t">有問題，直接問大豆</h2>
+      <p>你有任何訂票的問題、任何想去日本的問題，都可以找大豆。</p>
+    </div>
+    <p class="talk-b">
+      {line && <a class="btn btn-ink" href={line} target="_blank" rel="noopener">加大豆的 LINE</a>}
+      <a class={line ? 'btn btn-line' : 'btn btn-ink'} href={`mailto:${site.contactEmail}`}>寄 Email</a>
+      {!line && <a class="btn btn-line" href={href('/contact/')}>其他聯絡方式</a>}
+    </p>
+  </div>
+</section>
