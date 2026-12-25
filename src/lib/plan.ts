@@ -2,7 +2,7 @@
 import { isOff, MAYBE } from './spotinfo';
 import { AREAS, AIRS, AIRT, rail, isRail } from './stay';
 export { AREAS, AIRS };
-export interface Spot { k: string; n: string; i: string; a: number; o: number; m: number; r: string; u: string; h?: string[]; t?: number; b?: [string, number, number, string]; e?: number; p?: 1; must?: 1 }
+export interface Spot { k: string; n: string; i: string; a: number; o: number; m: number; r: string; u: string; h?: string[]; t?: number; b?: [string, number, number, string]; e?: number; p?: 1; must?: 1; /** 票價［大人, 小孩, 有別的收費］ */ c?: [number | null, number | null, 1?]; /** 有照片 */ f?: 1 }
 export interface Pt { k: string; n: string; a: number; o: number }
 /** 一段移動：by＝怎麼走，t＝幾分鐘；by2、t2＝另一版（大眾運輸或包車）；walk＝走得到 */
 export interface Leg { from: Pt; km: number; by: string; t: number; by2: string; t2: number; walk: boolean }

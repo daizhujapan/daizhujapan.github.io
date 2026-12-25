@@ -5,12 +5,13 @@ import { href } from '../lib/site';
 <a class="wb" href={href('/plan/')} hidden><b></b><span>排行程</span></a>
 <script>
   import { getWant, setWant } from '../lib/want';
+  import { getFav } from '../lib/favh';
   const bar = document.querySelector<HTMLAnchorElement>('.wb')!, num = bar.querySelector('b')!;
   function sync() {
     const w = new Set(getWant());
     document.querySelectorAll<HTMLButtonElement>('[data-want]').forEach((b) => { const on = w.has(b.dataset.want!); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '已加入想去' : '加入想去'; });
     document.querySelectorAll<HTMLElement>('.mk[data-w]').forEach((m) => m.classList.toggle('liked', w.has(m.dataset.w!)));
-    bar.hidden = !w.size; num.textContent = `想去 ${w.size} 個`;
+    const h = getFav().length; bar.hidden = !w.size && !h; num.textContent = [w.size && `想去 ${w.size} 個`, h && `飯店 ${h} 間`].filter(Boolean).join('，');
   }
   document.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-want]'); if (!b) return;

@@ -1,9 +1,9 @@
 /** 日本飯店（src/data/hotels.json，2026-12-25 從「飯店資料庫」表格轉出）。
  * id 網頁錨點 n 店名 j 日文名 c 連鎖 k 類型（c 連鎖 o 溫泉旅館 s 獨立或小型品牌）P 都道府縣代號 g 分區（東京是代號，其他是市區町村）s 東京住宿地區或溫泉地
- * p 停車（y 有 c 合作 n 沒有 d 只有身障車位 空＝沒寫）f 停車費 q 車位 d 說明 t 電話 tn 電話備註 u 官網 b Jalan 頁 a 地址 x 營業狀況 y 稱號 i 介紹 v 住客評價重點 */
+ * p 停車（y 有 c 合作 n 沒有 d 只有身障車位 空＝沒寫）f 停車費 q 車位 d 說明 t 電話 tn 電話備註 u 官網 b Jalan 頁 a 地址 x 營業狀況 y 稱號 i 介紹 v 住客評價重點 r 參考價格（兩人一晚最低，日圓） */
 import raw from '../data/hotels.json';
 import { AREAS } from './stay';
-export interface Hotel { id: string; n: string; j: string; c?: string; k: 'c' | 'o' | 's'; P: string; g: string; s?: string; p?: 'y' | 'c' | 'n' | 'd'; f?: string; q?: string; d?: string; t: string; tn?: string; u?: string; b?: string; a: string; la?: number; lo?: number; x?: string; y?: string[]; i?: string; v?: string }
+export interface Hotel { id: string; n: string; j: string; c?: string; k: 'c' | 'o' | 's'; P: string; g: string; s?: string; p?: 'y' | 'c' | 'n' | 'd'; f?: string; q?: string; d?: string; t: string; tn?: string; u?: string; b?: string; a: string; la?: number; lo?: number; x?: string; y?: string[]; i?: string; v?: string; r?: number }
 export const hotels = raw as Hotel[];
 /** 都道府縣［代號, 名稱］，順序跟 public/hotels.json 的編號一樣，不要改 */
 export const PREFS: [string, string][] = '北海道 青森縣 岩手縣 宮城縣 秋田縣 山形縣 福島縣 茨城縣 栃木縣 群馬縣 埼玉縣 千葉縣 神奈川縣 新潟縣 富山縣 石川縣 福井縣 山梨縣 長野縣 岐阜縣 靜岡縣 愛知縣 三重縣 滋賀縣 京都府 大阪府 兵庫縣 奈良縣 和歌山縣 鳥取縣 島根縣 岡山縣 廣島縣 山口縣 德島縣 香川縣 愛媛縣 高知縣 福岡縣 佐賀縣 長崎縣 熊本縣 大分縣 宮崎縣 鹿兒島縣 沖繩縣 東京都'.split(' ').map((n, i) => ['hokkaido aomori iwate miyagi akita yamagata fukushima ibaraki tochigi gunma saitama chiba kanagawa niigata toyama ishikawa fukui yamanashi nagano gifu shizuoka aichi mie shiga kyoto osaka hyogo nara wakayama tottori shimane okayama hiroshima yamaguchi tokushima kagawa ehime kochi fukuoka saga nagasaki kumamoto oita miyazaki kagoshima okinawa tokyo'.split(' ')[i], n]);

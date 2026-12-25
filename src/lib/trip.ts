@@ -6,5 +6,7 @@ const CITY: Record<string, string> = { hnd: 'tyo', nrt: 'tyo', kix: 'osa', ukb: 
 /** 住宿區以外、只給飯店頁用的東京分區 */
 const MORE = [['akihabara', '秋葉原', 35.6984, 139.7731], ['roppongi', '六本木', 35.6628, 139.7314], ['ariake', '台場・有明', 35.6327, 139.7885], ['kinshicho', '錦糸町', 35.6968, 139.8144], ['akabane', '赤羽', 35.7776, 139.7209], ['kamata', '蒲田', 35.5625, 139.716], ['tachikawa', '立川', 35.698, 139.4137]].map(([k, n, a, o]) => ({ k, n, a, o }) as { k: string; n: string; a: number; o: number });
 export const hotel = (k: string) => { const x = [...AREAS, ...MORE].find((a) => a.k === k)!, n = e(x.n.replace(/（.*/, '')), id = `hotel_${k}`; return D[id] ? `https://tw.trip.com/hotels/list?countryId=78&destName=${n}&searchWord=${n}&searchType=LM&searchValue=${e(`13|0*13*${x.a}|${x.o}|`)}${n}${e('|0|1*1')}&crn=1&adult=2&curr=TWD&locale=zh-TW${tag(id)}` : undefined; };
+/** 飯店附近的住宿區連結：8 公里內最近的一區 */
+export const nearHotel = (a?: number, o?: number) => { if (!a || !o) return; const d = (x: { a: number; o: number }) => Math.hypot((x.a - a) * 111, (x.o - o) * 91), z = [...AREAS, ...MORE].reduce((p, q) => (d(p) <= d(q) ? p : q)), u = d(z) < 8 ? hotel(z.k) : undefined; return u ? { u, n: z.n.replace(/（.*/, '') } : undefined; };
 /** 來回機票：t 台灣機場、j 日本機場（三碼） */
 export const air = (t: string, j: string) => { const a = t.toLowerCase(), b = j.toLowerCase(), id = `air_${a}_${b}`; return D[id] ? `https://tw.trip.com/flights/showfarefirst?dcity=${CITY[a] ?? a}&acity=${CITY[b] ?? b}&dairport=${a}&aairport=${b}&triptype=rt&class=y&quantity=1&locale=zh-TW&curr=TWD${tag(id)}` : undefined; };

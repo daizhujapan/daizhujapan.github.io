@@ -1,5 +1,5 @@
 /** 行程存成 PDF：每一頁先畫在 canvas 上（用裝置自己的中文字型），再包成 PDF，連結可以點。不用外掛。 */
-export interface Row { c?: string; time?: string; dot?: boolean; big?: string; small?: string[]; move?: string; link?: [string, string]; warn?: string }
+export interface Row { c?: string; time?: string; dot?: boolean; big?: string; small?: string[]; move?: string; link?: [string, string]; warn?: string; img?: HTMLImageElement; right?: string }
 export interface Sheet { title: string; sub: string[]; color?: string; rows: Row[] }
 const W = 595, H = 842, S = 2.4, M = 42, INK = '#14223f', SOFT = '#4a5670', FONT = `-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif`;
 interface Page { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; links: [number, number, number, number, string][] }
@@ -16,10 +16,11 @@ export async function toPdf(title: string, lines: string[], sheets: Sheet[], not
     y += 16; need(130); const c = s.color ?? INK; text(s.title, M, 16, { b: true, lh: 1.3 }); s.sub.forEach((t) => text(t, M, 11, { c: SOFT })); y += 4; p.g.fillStyle = c; p.g.fillRect(M, y, W - M * 2, 2.6); y += 6;
     for (const r of s.rows) {
       if (r.move !== undefined) { need(24); p.g.fillStyle = c; for (let i = 0; i < 3; i++) { p.g.beginPath(); p.g.arc(M + 74, y + 4 + i * 6, 1.1, 0, 7); p.g.fill(); } font(10.5); p.g.fillStyle = SOFT; p.g.fillText(r.move, M + 88, y + 13.5); const w = p.g.measureText(r.move).width; if (r.link) link(r.link[0], r.link[1], M + 88 + w + 10, 10.5, y + 13.5); y += 21; continue; }
-      font(10.5); const sm = (r.small ?? []).filter(Boolean), n = sm.reduce((a, t) => a + wrap(t, W - M * 2 - 88).length, 0) + (r.warn ? 1 : 0); need(24 + n * 15.5); const y0 = y;
+      font(10.5); const tw = W - M * 2 - 88 - (r.img ? 118 : r.right ? 110 : 0), sm = (r.small ?? []).filter(Boolean), n = sm.reduce((a, t) => a + wrap(t, tw).length, 0) + (r.warn ? 1 : 0); need(Math.max(24 + n * 15.5, r.img ? 78 : 0)); const y0 = y;
+      if (r.img) p.g.drawImage(r.img, W - M - 105, y0 + 4, 105, 70); if (r.right) { font(12, true); p.g.fillStyle = INK; p.g.fillText(r.right, W - M - p.g.measureText(r.right).width, y0 + 15); font(10.5); }
       if (r.time) { font(11.5, true); p.g.fillStyle = INK; p.g.fillText(r.time, M, y0 + 15); }
       p.g.beginPath(); p.g.arc(M + 74, y0 + 11, 4.2, 0, 7); if (r.dot) { p.g.strokeStyle = c; p.g.lineWidth = 1.8; p.g.stroke(); } else { p.g.fillStyle = c; p.g.fill(); }
-      if (r.big) text(r.big, M + 88, 13, { b: true, lh: 1.5 }); sm.forEach((t) => text(t, M + 88, 10.5, { c: SOFT, lh: 1.48 })); if (r.warn) text(r.warn, M + 88, 10.5, { c: '#b3261e', b: true, lh: 1.48 }); y += 3;
+      if (r.big) text(r.big, M + 88, 13, { b: true, lh: 1.5, w: tw }); sm.forEach((t) => text(t, M + 88, 10.5, { c: SOFT, lh: 1.48, w: tw })); if (r.warn) text(r.warn, M + 88, 10.5, { c: '#b3261e', b: true, lh: 1.48, w: tw }); y = Math.max(y + 3, r.img ? y0 + 78 : 0);
     }
   }
   y += 16; need(80); notes.forEach((t) => { need(34); text(t, M, 10, { c: SOFT }); }); y += 20; need(10); link('在網頁上打開這份行程，可以繼續改', url, M, 11);

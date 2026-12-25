@@ -3,6 +3,9 @@ import Base from '../layouts/Base.astro';
 import { href } from '../lib/site';
 import { AIRS } from '../lib/stay';
 import { TW } from '../lib/flights';
+import { NEAR, hotels } from '../lib/hotels';
+import { RATE, RATE_DAY, PRICE_DAY, FLY, CAR, PICK } from '../lib/cost';
+const HR = new Map(hotels.map((h) => [h.id, h.r])), med = Object.fromEntries(Object.entries(NEAR).map(([k, z]) => { const l = z.ids.map((i) => HR.get(i)).filter((x): x is number => !!x).sort((a, b) => a - b); return [k, [l.length ? Math.round(l[Math.floor(l.length / 2)] / 100) * 100 : 0, z.ids.length]]; }));
 const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) => x.g === g)] as const);
 ---
 <Base title="排行程：選好想去的景點，一鍵排好" description="在地圖上按「加入想去」，回來按一鍵，就照位置、營業時間、公休日和建議時段排成幾日遊。夕陽和夜景會照你出發那天的日落時間安排。">
@@ -35,6 +38,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
     <div class="pl-stay" role="group" aria-labelledby="pl-sh">
       <h2 id="pl-sh">每天的起點、住宿、終點</h2>
       <p class="pl-soft pl-hint">改一晚的住宿，後面連住的晚上會跟著改。</p>
+      <details id="pl-fav" class="pl-near" hidden><summary></summary><ul class="pl-hl"></ul></details>
       <div id="pl-stays"></div>
       <p class="pl-act"><button type="button" id="pl-pick" class="btn btn-line">幫我挑住哪裡</button><a href={href('/stay/')}>每一區適合誰？</a></p>
       <p id="pl-smsg" class="pl-soft" role="status" hidden></p>
@@ -47,14 +51,33 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
     <p id="pl-pm" class="pl-soft" role="status" hidden></p>
     <p id="pl-redo" class="pl-redo" hidden><span>行程改過了，時間可能不順。</span><button type="button" class="btn btn-ink">一鍵重排</button></p>
     <div class="pl-mode" role="group" aria-label="移動方式"><button type="button" data-m="" aria-pressed="true">大眾運輸版</button><button type="button" data-m="car" aria-pressed="false">包車版</button></div>
+    <label class="pl-sw"><input type="checkbox" id="pl-ph" role="switch" checked /><span>顯示景點照片</span></label>
     <div id="pl-map" class="pl-map" role="region" aria-label="行程地圖"></div>
     <div id="pl-beds" class="pl-beds" hidden></div>
+    <section id="pl-cost" class="pl-cost" aria-labelledby="pl-ch">
+      <div class="pl-ct"><h3 id="pl-ch">這趟大概要花多少</h3><p id="pl-csum" role="status"></p></div>
+      <div class="pl-ci">
+        <label>大人<input type="number" inputmode="numeric" id="co-ad" class="field" min="1" max="30" value="2" /></label>
+        <label>小孩（6–11 歲）<input type="number" inputmode="numeric" id="co-ch" class="field" min="0" max="20" value="0" /></label>
+        <label>房間數<input type="number" inputmode="numeric" id="co-rm" class="field" min="1" max="20" placeholder="兩人一間" /></label>
+        <label>機票，一人來回（台幣）<input type="number" inputmode="numeric" id="co-fl" class="field" min="0" step="500" value={FLY} /></label>
+        <label id="co-trl"><span>大眾運輸，一人全程（円）</span><input type="number" inputmode="numeric" id="co-tr" class="field" min="0" step="100" placeholder="用估算的" /></label>
+        <label class="co-car" hidden><span>包車一天，參考價（円）</span><input type="number" inputmode="numeric" id="co-ca" class="field" min="0" step="1000" value={CAR} /></label>
+        <label class="co-car" hidden><span id="co-p1l">接機，參考價（円）</span><input type="number" inputmode="numeric" id="co-p1" class="field" min="0" step="1000" /></label>
+        <label class="co-car" hidden><span id="co-p2l">送機，參考價（円）</span><input type="number" inputmode="numeric" id="co-p2" class="field" min="0" step="1000" /></label>
+        <label>吃飯和其他，一人一天（円）<input type="number" inputmode="numeric" id="co-ea" class="field" min="0" step="500" placeholder="0" /></label>
+        <label>1 円換台幣<input type="number" inputmode="decimal" id="co-ra" class="field" min="0.1" max="0.5" step="0.001" value={RATE} /></label>
+      </div>
+      <div id="pl-cl"></div>
+      <p class="pl-soft pl-cn">數字都是估的。機票預設 {FLY.toLocaleString('en-US')} 元，是先放的數字，請改成你查到的票價。住宿用 {PRICE_DAY}查到的兩人一晚最低價，沒選飯店就用那一帶的中間價。大眾運輸用距離估，小孩算半價。包車是參考價：一天 {CAR.toLocaleString('en-US')} 円，接送機成田 {PICK.nrt.toLocaleString('en-US')} 円、羽田 {PICK.hnd.toLocaleString('en-US')} 円；抵達和回程那天如果沒有排景點，就只算接送機。實際價錢看車型、時數和車行報價。匯率是 {RATE_DAY} 臺灣銀行現金賣出價。</p>
+    </section>
     <section id="pl-left" class="pl-left" hidden aria-labelledby="pl-lh"><h3 id="pl-lh"></h3><p id="pl-lp"></p><ul id="pl-ll"></ul><p id="pl-la" class="pl-act"><button type="button" id="pl-all" class="btn btn-ink">全部都想去，幫我算要幾天</button></p><p id="pl-lm" class="pl-soft" role="status" hidden></p></section>
     <div id="pl-days-out"></div>
+    <details id="pl-pc" class="pl-near" hidden><summary>照片出處</summary><ul></ul></details>
     <div class="notice pl-note">
       <p>移動時間是用兩地距離估的，只能抓個大概：大眾運輸含走到車站和等車，包車含上下車和市區塞車。出發前請按「查路線」看實際時間。</p>
       <p>住宿用車站當中心點，飯店離車站遠的話要再加時間。入境和領行李抓 1 小時 15 分，回程抓起飛前 2 小時半到機場。大眾運輸版會先回飯店放行李、拿行李，包車版行李放車上。城市之間照常見的新幹線、特急或巴士抓時間，再加 45 分鐘進站和等車。</p>
-      <p>這裡只幫你挑住哪一區，不推薦個別飯店。房價和空房每天都在變，按連結查最準。</p>
+      <p>「幫我挑住哪裡」只挑區域。飯店列表是整理過的資料，不是推薦；房價和空房每天都在變，訂之前按連結查。</p>
       <p>Trip.com 是推廣連結，你透過它訂機票或飯店，我們會有分潤；日期要在 Trip.com 上自己選。Booking.com 不是推廣連結，會自動帶入日期。</p>
       <p>航班時間來自<a href={href('/flights/')}>交通部的定期航班資料</a>，2026 年 12 月 24 日整理。航空公司會改班表，訂票和出發前請看航空公司官網。</p>
       <p>包車一天的時數和超時費，各家車行不一樣，訂車前先問清楚。</p>
@@ -95,6 +118,16 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   .pl-near summary { display: inline-flex; align-items: center; min-height: 44px; color: #1c62c4; font-weight: 700; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: .2em; } .pl-near summary::-webkit-details-marker { display: none; }
   .pl-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; } .pl-add button { min-height: 44px; padding: 4px 12px; border: 2px solid var(--line); border-radius: 10px; background: #fff; text-align: left; cursor: pointer; } .pl-add button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
   .pl-free { margin: 6px 0 0 27px; padding: 10px 14px; background: var(--mist); border-radius: 12px; } .pl-free p { margin: 0 0 8px; } .pl-chips li.auto { border-style: dashed; }
+  .pl-hl { list-style: none; margin: 4px 0 8px; padding: 0; } .pl-hl li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--line); } .pl-hl li > div { flex: 1 1 180px; min-width: 0; line-height: 1.5; } .pl-hl li b { display: block; overflow-wrap: anywhere; } .pl-hl li span { color: var(--muted); } .pl-hl li i { font-style: normal; color: #b3261e; }
+  .pl-hl button, .pl-hl select, .pl-hs button { flex: none; min-height: 44px; padding: 4px 14px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-weight: 700; cursor: pointer; } .pl-hl select { max-width: 100%; } .pl-hl button[aria-pressed='true'], .pl-hs button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+  .pl-hs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; } .pl-hs button { border-color: var(--line); } .pl-hs button[aria-pressed='true'] { border-color: var(--ink); }
+  .pl-hp { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 8px 0 0; padding: 10px 14px; border-left: 5px solid var(--sign); background: #fff6d9; line-height: 1.5; }
+  .pl-sw { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0 0 14px; font-weight: 700; cursor: pointer; } .pl-sw input { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 56px; height: 32px; margin: 0; border-radius: 16px; background: #a9b4c6; cursor: pointer; transition: background .15s; } .pl-sw input::before { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; } .pl-sw input:checked { background: #0a7a5c; } .pl-sw input:checked::before { transform: translateX(24px); }
+  .pl-ph { width: 100%; max-width: 420px; aspect-ratio: 3 / 2; object-fit: cover; margin: 8px 0; border-radius: 12px; }
+  .pl-cost { margin: 20px 0 0; padding: 18px; border: 2.5px solid var(--ink); border-radius: 14px; } .pl-ct { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; } .pl-cost h3 { font-size: 1.24rem; font-weight: 800; } #pl-csum { margin: 0; line-height: 1.5; } #pl-csum b { font-size: 1.5rem; }
+  .pl-ci { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0 6px; padding: 14px; border-radius: 12px; background: var(--mist); } .pl-ci label { display: grid; align-content: end; gap: 4px; min-width: 0; font-weight: 700; line-height: 1.4; } .pl-ci .field { width: 100%; min-width: 0; background: #fff; font-weight: 400; } .pl-ci label[hidden] { display: none; }
+  .pl-cr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); line-height: 1.5; } .pl-cr b { display: block; } .pl-cr > span { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; } .pl-cr small { display: block; font-size: 1rem; font-weight: 400; color: var(--muted); } .pl-cr.sum { border: 0; font-size: 1.1rem; } .pl-cr .field { width: 130px; margin-top: 6px; }
+  .pl-cn { margin: 8px 0 0; line-height: 1.6; } #pl-pc ul { list-style: none; margin: 0; padding: 0; } #pl-pc li { padding: 4px 0; overflow-wrap: anywhere; } #pl-pc a { display: inline-block; padding: 8px 0; }
   .pl-left { margin: 20px 0 0; padding: 16px 18px; border: 2.5px solid #a85d00; border-radius: 14px; background: #fff8ea; } .pl-left h3 { margin: 0; font-size: 1.2rem; font-weight: 800; } .pl-left p { margin: 4px 0 0; line-height: 1.6; }
   .pl-left ul { list-style: none; margin: 8px 0 12px; padding: 0; } .pl-left li { display: flex; align-items: center; gap: 8px 14px; padding: 8px 0; border-top: 1px solid #ecd9b4; } .pl-left li div { flex: 1; min-width: 0; line-height: 1.5; } .pl-left li b { display: block; } .pl-left li svg { flex: none; width: 36px; height: 36px; overflow: visible; }
   .pl-left li button { flex: none; min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-weight: 700; cursor: pointer; }
@@ -131,10 +164,12 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   @media (max-width: 900px) {
     .pl-set .pl-fl, .pl-set .pl-fl:has(+ [hidden]) { grid-column: 1 / -1; }
     .pl-set { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; } .pl-set > .btn { grid-column: 1 / -1; min-height: 56px; font-size: 1.1rem; }
+    .pl-ci { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 10px; } .pl-cost { padding: 16px 14px; }
     .pl-map { height: 46vh; min-height: 280px; } .pl-share { width: 100%; } .pl-share .btn { flex: 1; }
   }
 </style>
 
+<script type="application/json" id="pl-med" set:html={JSON.stringify(med)} />
 <script>
   import L from 'leaflet';
   import 'leaflet/dist/leaflet.css';
@@ -142,6 +177,8 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   import { plan, why, spare, fill, around, run, pick, from, to, wdOf, hm, dur, order, AIRS, type Spot, type Opt, type Pt, type Leg, type Node as Base } from '../lib/plan';
   import { AREAS, GROUPS, book } from '../lib/stay';
   import { hotel, air } from '../lib/trip';
+  import { getFav, toggleFav, type Fav } from '../lib/favh';
+  import { fare, money, twd, FLY, CAR, PICK, RATE } from '../lib/cost';
   import { toPdf, type Row, type Sheet } from '../lib/pdf';
   import { fly, near, shift, wd, say as fsay, TW, type Table } from '../lib/flights';
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -157,6 +194,10 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   const resize = () => { const n = Math.max(1, fixed() - 1); while (H.length < n) H.push(H[H.length - 1]); H.length = n; };
   /** 連住的合成一段 */
   const segs = (l: string[]) => l.reduce((r: { k: string; n: number }[], k) => { const z = r[r.length - 1]; if (z?.k === k) z.n++; else r.push({ k, n: 1 }); return r; }, []);
+  /** 每個住宿區選的飯店；BL 是各區的飯店列表（打開才下載） */
+  const HB: Record<string, Fav> = {}, BL = new Map<string, [string, string, number, number, number, number, string, string, string][]>(), MED = JSON.parse($('pl-med').textContent!) as Record<string, [number, number]>, beo = new Set<string>(), bord: Record<string, string> = {}, bmore = new Set<string>();
+  const loadBeds = async (k: string) => { if (!BL.has(k)) BL.set(k, await fetch(`/beds/${k}.json`).then((r) => r.json())); return BL.get(k)!; };
+  const at = <T extends Pt>(p: T): T => { const h = HB[p.k]; return h?.a && h.o ? { ...p, a: h.a, o: h.o } : p; };
   const nears = new Set<string>(); let touched = false; // 自己調整過順序，就不要自動重排
   let icons: Record<string, string> = {}; const P = new Map<string, Spot>();
   let R: Spot[][] = [], X: Spot[] = []; const must = new Set<string>(), auto = new Set<string>(); // X 排不下的，must 一定要去的，auto 自動補的附近景點
@@ -174,7 +215,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   const PAD = () => { while (R.length < fixed()) R.splice(out.value && R.length > 1 ? R.length - 1 : R.length, 0, []); };
   const tidy = () => { if (!R.flat().length) { R = []; return; } if (fixed()) { PAD(); return; } R = R.filter((q, i) => q.length || (!!inn.value && i === 0) || (!!out.value && i === R.length - 1)); };
   const KEEP = 'jp-plan';
-  function save() { try { localStorage.setItem(KEEP, JSON.stringify({ d: date.value, n: days.value, s: start.value, c: mode.value, b: bases(), f: [tw.value, ...fsel], r: R.map((q) => q.map((s) => s.k)), x: X.map((s) => s.k), u: [...must], a: [...auto], g: gap.value, m: stay })); } catch {} }
+  function save() { try { localStorage.setItem(KEEP, JSON.stringify({ d: date.value, n: days.value, s: start.value, c: mode.value, b: bases(), f: [tw.value, ...fsel], r: R.map((q) => q.map((s) => s.k)), x: X.map((s) => s.k), u: [...must], a: [...auto], g: gap.value, m: stay, h: HB, ph: photo.checked, co: co() })); } catch {} }
 
   function chips() {
     const w = want(); $('pl-n').textContent = w.length ? `${w.length} 個${auto.size ? `（虛線 ${auto.size} 個是自動補的）` : ''}` : ''; $('pl-empty').hidden = w.length > 0; $('pl-set').hidden = !w.length; $('pl-clear').hidden = !w.length;
@@ -192,17 +233,17 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
     if (all.length) map.fitBounds(L.latLngBounds(all.map((s) => [s.a, s.o] as [number, number])), { padding: [34, 34], maxZoom: 14 });
   }
   const dayName = (d: number, o: Opt) => { if (!o.date) return ''; const x = new Date(o.date.getFullYear(), o.date.getMonth(), o.date.getDate() + d); return `${x.getMonth() + 1}/${x.getDate()}（${W[(x.getDay() + 6) % 7]}）`; };
-  const dir = (a: Spot, b: Spot, m: string) => `https://www.google.com/maps/dir/?api=1&origin=${a.a},${a.o}&destination=${b.a},${b.o}&travelmode=${m}`;
+  const dir = (x: Spot, y: Spot, m: string) => { const a = at(x), b = at(y); return `https://www.google.com/maps/dir/?api=1&origin=${a.a},${a.o}&destination=${b.a},${b.o}&travelmode=${m}`; };
   const HOUSE = '<svg viewBox="-3 -3 106 106" aria-hidden="true"><g stroke="#14223f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"><path d="M20 46 L20 90 L80 90 L80 46" fill="#fff3d6"/><path d="M8 50 L50 14 L92 50 Z" fill="#e8604c"/><path d="M41 90 L41 68 Q50 58 59 68 L59 90 Z" fill="#8fc7ea"/><circle cx="50" cy="38" r="5" fill="#ffd34d"/></g></svg>';
   /** 兩站中間的移動 */
   function mvRow(g: Leg, to: Pt, car?: boolean, lunch?: number, dinner?: number) {
     const m = el('li', 'pl-mv'); m.append(el('b', '', `${g.by}約 ${dur(g.t)}`)); if (g.km < 350 && !(g.by === g.by2)) m.append(el('span', 'pl-soft', `${g.by2}約 ${dur(g.t2)}`));
-    const a = el('a', '', '查路線') as HTMLAnchorElement; a.href = dir(g.from as Spot, to as Spot, g.walk ? 'walking' : car ? 'driving' : 'transit'); a.target = '_blank'; a.rel = 'noopener'; m.append(a); if (lunch) m.append(el('span', '', '這中間吃午餐，留 1 小時')); if (dinner) m.append(el('span', '', '這中間吃晚餐，留 1 小時')); return m;
+    const a = el('a', '', '查路線') as HTMLAnchorElement; a.href = dir(g.from as Spot, to as Spot, g.walk ? 'walking' : car ? 'driving' : 'transit'); a.target = '_blank'; a.rel = 'noopener'; m.append(a); const eat = (t: string, p: Pt) => { const q = at(p), z = ext('找附近餐廳', `https://www.google.com/maps/search/${encodeURIComponent('レストラン')}/@${q.a},${q.o},16z`); z.setAttribute('aria-label', `找${p.n}附近的餐廳`); m.append(el('span', '', t), z); }; if (lunch) eat('這中間吃午餐，留 1 小時', to); if (dinner) eat('這中間吃晚餐，留 1 小時', to); return m;
   }
   /** 起點、終點（住宿、機場） */
   function baseRow(b: Base) {
     const li = el('li', 'pl-st pl-base'), ic = el('span', 'pl-ic'), x = el('div'); if (b.air) ic.append(ico('plane')); else ic.innerHTML = HOUSE;
-    x.append(el('p', 'pl-tm', b.end > b.at ? `${hm(b.at)}–${hm(b.end)}` : hm(b.at)), el('h4', '', b.p.n), el('p', 'pl-soft', b.text)); if (b.warn) x.append(el('p', 'pl-warn', b.warn)); li.append(ic, x); return li;
+    x.append(el('p', 'pl-tm', b.end > b.at ? `${hm(b.at)}–${hm(b.end)}` : hm(b.at)), el('h4', '', HB[b.p.k]?.n ?? b.p.n), el('p', 'pl-soft', b.text)); if (b.warn) x.append(el('p', 'pl-warn', b.warn)); li.append(ic, x); return li;
   }
   const ymd = (o: Opt, d: number) => { if (!o.date) return ''; const x = new Date(o.date.getFullYear(), o.date.getMonth(), o.date.getDate() + d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
   const ext = (t: string, u: string) => { const a = el('a', '', t) as HTMLAnchorElement; a.href = u; a.target = '_blank'; a.rel = 'noopener'; return a; };
@@ -211,7 +252,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   function beds(o: Opt) {
     const box = $('pl-beds'), N = R.length - 1, l = multi() ? segs(H) : H[0] && N > 0 ? [{ k: H[0], n: N }] : [], fare = o.inn && o.out === o.inn ? air(tw.value, o.inn.k) : undefined; box.hidden = !l.length && !fare; let d = 0;
     const ul = el('ul'); if (fare) { const li = el('li'); li.append(el('b', '', `${TW.find((x) => x[0] === tw.value)![1]}－${o.inn!.n}`), el('span', '', '來回機票'), ad('看 Trip.com 票價', fare)); ul.append(li); }
-    l.forEach((x) => { const li = el('li'), a = area(x.k)!; li.append(el('b', '', a.n), el('span', '', `${x.n} 晚`), el('span', 'pl-soft', o.date ? `${dayName(d, o)}入住，${dayName(d + x.n, o)}退房` : ''), ad('看 Trip.com', hotel(x.k)!), ext('看 Booking.com', book(a, ymd(o, d), ymd(o, d + x.n)))); d += x.n; ul.append(li); }); box.replaceChildren(el('h3', '', fare ? (l.length ? '機票和住宿' : '機票') : '住宿'), ul);
+    l.forEach((x) => { const li = el('li'), a = area(x.k)!; li.append(el('b', '', HB[x.k] ? `${HB[x.k].n}（${a.n}）` : a.n), el('span', '', `${x.n} 晚`), el('span', 'pl-soft', o.date ? `${dayName(d, o)}入住，${dayName(d + x.n, o)}退房` : ''), ad('看 Trip.com', hotel(x.k)!), ext('看 Booking.com', book(a, ymd(o, d), ymd(o, d + x.n)))); d += x.n; ul.append(li); }); box.replaceChildren(el('h3', '', fare ? (l.length ? '機票和住宿' : '機票') : '住宿'), ul);
   }
   /** 航班選單：照日期、機場列出直飛班次，選了就帶入時間 */
   function flights() {
@@ -232,6 +273,34 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
     });
     const m = $('pl-fmsg'); m.textContent = msg.join('。') + (msg.length ? '。' : ''); m.hidden = !msg.length;
   }
+  const yenOf = (r?: number) => (r ? `兩人一晚 ${money(r)} 円起` : '參考價還沒查到');
+  const picked = () => { stays(); if (R.length) show(); else save(); };
+  /** 一間飯店一列 */
+  function hrow(f: Fav, sub: string, end: HTMLElement) { const li = el('li'), d = el('div'), a = ext('看資料', `/hotels/${f.P}/#${f.i}`); d.append(el('b', '', f.n), el('span', '', [sub, yenOf(f.r)].filter(Boolean).join('，')), ' ', a); li.append(d, end); return li; }
+  /** 住宿區下面：這一帶的飯店，收藏的排前面 */
+  function hotelBox(k: string) {
+    const f = document.createDocumentFragment(), h = HB[k], n = MED[k]?.[1] ?? 0;
+    if (h) { const p = el('div', 'pl-hp'), x = el('span'), b = el('button', 'pl-link', '不住這間') as HTMLButtonElement; x.append(el('b', '', h.n), document.createElement('br'), yenOf(h.r)); b.type = 'button'; b.onclick = () => { delete HB[k]; picked(); }; p.append(x, b); f.append(p); }
+    if (!n) return f;
+    const dt = el('details', 'pl-near') as HTMLDetailsElement, box = el('div'); dt.append(el('summary', '', `${h ? '換一間' : '挑飯店'}：這一帶有 ${n} 間`), box); dt.open = beo.has(k);
+    const draw = async () => {
+      box.replaceChildren(el('p', 'pl-soft', '正在載入飯店')); let l; try { l = [...(await loadBeds(k))]; } catch { box.replaceChildren(el('p', 'pl-soft', '飯店列表載入失敗，請關掉再打開一次')); return; }
+      const fav = new Set(getFav().map((x) => x.i)), o = bord[k] ?? 'r', z = area(k)!, far = (x: typeof l[0]) => Math.hypot((x[3] - z.a) * 111, (x[4] - z.o) * 91), key = (x: typeof l[0]) => (o === 'r' ? x[2] || 9e9 : o === 'm' ? x[5] || 99 : far(x)); l.sort((a, b) => +fav.has(b[0]) - +fav.has(a[0]) || key(a) - key(b));
+      const hs = el('div', 'pl-hs'); ([['r', '便宜的在前'], ['m', '離車站近的在前'], ['d', `離${z.n.split('・')[0].split('（')[0]}中心近`]] as const).forEach(([v, t]) => { const b = el('button', '', t) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-pressed', String(o === v)); b.onclick = () => { bord[k] = v; draw(); }; hs.append(b); });
+      const ul = el('ul', 'pl-hl'), N = bmore.has(k) ? 200 : 8; l.slice(0, N).forEach((x) => { const v: Fav = { i: x[0], n: x[1], r: x[2] || undefined, a: x[3], o: x[4], P: x[8] }, b = el('button', '', h?.i === x[0] ? '住這間 ✓' : '住這間') as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-pressed', String(h?.i === x[0])); b.setAttribute('aria-label', `住${x[1]}`); b.onclick = () => { HB[k] = v; beo.delete(k); picked(); }; const li = hrow(v, [x[5] ? `${x[6]}走 ${x[5]} 分` : x[6], x[7] === 'o' ? '溫泉旅館' : ''].filter(Boolean).join('，'), b); if (fav.has(x[0])) li.querySelector('b')!.prepend(el('i', '', '♥ ')); ul.append(li); });
+      box.replaceChildren(hs, ul); if (l.length > N) { const b = el('button', 'pl-link', `看全部 ${l.length} 間`) as HTMLButtonElement; b.type = 'button'; b.onclick = () => { bmore.add(k); draw(); }; box.append(b); }
+    };
+    dt.ontoggle = () => { if (dt.open) { beo.add(k); if (!box.childElementCount) draw(); } else beo.delete(k); }; f.append(dt); return f;
+  }
+  /** 收藏的飯店：選住哪一晚，住宿區會跟著改 */
+  function favs() {
+    const l = getFav(), d = $<HTMLDetailsElement>('pl-fav'); d.hidden = !l.length; if (!l.length) return; d.querySelector('summary')!.textContent = `收藏的飯店 ${l.length} 間`;
+    d.querySelector('ul')!.replaceChildren(...l.map((f) => {
+      const z = f.a && f.o ? AREAS.reduce((a, b) => (Math.hypot(a.a - f.a!, (a.o - f.o!) * 0.82) <= Math.hypot(b.a - f.a!, (b.o - f.o!) * 0.82) ? a : b)) : undefined, km = z ? Math.hypot((z.a - f.a!) * 111, (z.o - f.o!) * 91) : 99, N = Math.max(1, fixed() - 1), w = el('span'), rm = el('button', 'pl-link', '取消收藏') as HTMLButtonElement; rm.type = 'button'; rm.style.border = '0'; rm.onclick = () => { toggleFav(f); favs(); };
+      if (z && km < 25) { const s = el('select') as HTMLSelectElement; s.setAttribute('aria-label', `${f.n}住哪一晚`); s.append(new Option(HB[z.k]?.i === f.i ? '已排進行程' : '住哪一晚？', '')); if (N > 1) s.append(new Option('每一晚', 'all')); for (let i = 0; i < N; i++) s.append(new Option(N > 1 ? `第 ${i + 1} 天晚上` : '住這間', String(i))); s.onchange = () => { if (!s.value) return; HB[z.k] = f; if (s.value === 'all') H = H.map(() => z.k); else { const i = +s.value; H[i] = z.k; H = H.map((x) => x || z.k); } stays(); if (R.length) rebase(); else save(); }; w.append(s); }
+      const li = hrow(f, z ? (km < 25 ? z.n : `離最近的住宿區（${z.n}）${Math.round(km)} 公里，先排不進去`) : '沒有座標，排不進行程', w); li.append(rm); return li;
+    }));
+  }
   /** 照天數一天一格：起點、終點自動帶入，只要選晚上住哪裡 */
   function setNight(i: number, k: string) {
     const was = H[i]; if (!k) H = H.map(() => ''); else { for (let j = i; j < H.length && H[j] === was; j++) H[j] = k; H = H.map((x) => x || k); }
@@ -243,9 +312,9 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
     a.onchange = () => setNight(i, a.value); return a;
   }
   function stays() {
-    resize(); flights(); const o = opt(), N = fixed(), box = $('pl-stays'), was = box.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.i : undefined;
+    favs(); resize(); flights(); const o = opt(), N = fixed(), box = $('pl-stays'), was = box.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.i : undefined;
     const tip = (k: string) => {
-      const z = area(k); if (!z) return ''; const f = document.createDocumentFragment(), l = around(z, [...P.values()]), w = new Set(getWant()); f.append(el('p', 'pl-si pl-soft', `適合${z.f}。${z.to}。`)); if (!l.length) return f;
+      const z = area(k); if (!z) return ''; const f = document.createDocumentFragment(), l = around(z, [...P.values()]), w = new Set(getWant()); f.append(el('p', 'pl-si pl-soft', `適合${z.f}。${z.to}。`), hotelBox(k)); if (!l.length) return f;
       const dt = el('details', 'pl-near') as HTMLDetailsElement, box = el('div', 'pl-add'), n = l.filter((s) => w.has(s.k)).length; dt.open = nears.has(k); dt.ontoggle = () => { dt.open ? nears.add(k) : nears.delete(k); };
       dt.append(el('summary', '', `附近有 ${l.length} 個景點${n ? `，已選 ${n} 個` : '，挑幾個加進來'}`)); l.slice(0, 24).forEach((s) => { const on = w.has(s.k), b = el('button', '', `${on ? '✓' : '＋'} ${s.n}　${dur(s.m)}`) as HTMLButtonElement; b.type = 'button'; b.setAttribute('aria-pressed', String(on)); b.onclick = () => { auto.delete(s.k); setWant(on ? getWant().filter((x) => x !== s.k) : [...getWant(), s.k]); if (on) { must.delete(s.k); X = X.filter((x) => x.k !== s.k); R = R.map((q) => q.filter((x) => x.k !== s.k)); } chips(); stays(); if (R.length) make(); }; box.append(b); }); dt.append(box); f.append(dt); return f;
     };
@@ -281,7 +350,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
         t.pre?.forEach(put); if (t.leg) ul.append(mvRow(t.leg, t.s, o.car, t.lunch, t.dinner));
         const li = el('li', 'pl-st'), ic = el('span', 'pl-ic'), b = el('div'); ic.append(ico(t.s.i));
         const h4 = el('h4'), a = el('a', '', t.s.n) as HTMLAnchorElement; a.href = `/map/${t.s.u}`; h4.append(a);
-        b.append(el('p', 'pl-tm', `${hm(t.at)}–${hm(t.end)}`), h4, el('p', 'pl-soft', stay[t.s.k] ? `停留 ${dur(t.s.m)}` : `建議停留 ${dur(t.s.m)}`));
+        b.append(el('p', 'pl-tm', `${hm(t.at)}–${hm(t.end)}`), h4); if (photo.checked && t.s.f) { const im = el('img', 'pl-ph') as HTMLImageElement; im.src = `/photos/${t.s.t}.webp`; im.width = 640; im.height = 427; im.loading = 'lazy'; im.decoding = 'async'; im.alt = `${t.s.n}的照片`; b.append(im); } b.append( el('p', 'pl-soft', stay[t.s.k] ? `停留 ${dur(t.s.m)}` : `建議停留 ${dur(t.s.m)}`));
         if (auto.has(t.s.k)) b.append(el('p', 'pl-soft', '附近補的，不要就按「調整」拿掉'));
         if (t.s.b) b.append(el('p', 'pl-why', `${WHEN[t.s.b[0]]}：${t.s.b[3]}`));
         if (t.warn.length) b.append(el('p', 'pl-warn', t.warn.join('；')));
@@ -304,8 +373,46 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
       if (sp.length) { const f = el('div', 'pl-free'), box = el('div', 'pl-add'); f.append(el('p', '', '這天還排得下，附近可以去：')); sp.forEach((z) => { const y = el('button', '', `＋ ${z.s.n}　${dur(z.s.m)}`) as HTMLButtonElement; y.type = 'button'; y.onclick = () => { setWant([...getWant(), z.s.k]); R[d] = z.l.map((x) => P.get(x.k)!); chips(); show(); }; box.append(y); }); f.append(box); sec.append(f); }
       return sec;
     }));
-    drawMap(); save();
+    cost(o); credits(); drawMap(); save();
   }
+  const photo = $<HTMLInputElement>('pl-ph'); photo.onchange = () => { if (R.length) show(); };
+  let PC: Record<string, [string, string, string]> | undefined;
+  /** 照片出處：打開才下載 */
+  async function credits() {
+    const d = $<HTMLDetailsElement>('pl-pc'), l = R.flat().filter((s) => s.f); d.hidden = !photo.checked || !l.length; const draw = async () => { if (!d.open) return; PC ??= await fetch('/photo-credits.json').then((r) => r.json()); d.querySelector('ul')!.replaceChildren(...l.map((s) => { const c = PC![s.t!], li = el('li'); li.append(`${s.n}：`, ext(c[0], c[2]), `，${c[1]}`); return li; })); };
+    d.ontoggle = () => { draw().catch(() => {}); }; draw().catch(() => {});
+  }
+  const CI = ['ad', 'ch', 'rm', 'fl', 'tr', 'ca', 'p1', 'p2', 'ea', 'ra'], cin = (k: string) => $<HTMLInputElement>(`co-${k}`), bedP: Record<string, number> = {};
+  const co = () => ({ ...Object.fromEntries(CI.map((k) => [k, cin(k).value])), bed: bedP });
+  const num = (k: string, z: number, lo = 0) => { const v = parseFloat(cin(k).value); return Number.isFinite(v) && v >= lo ? v : z; };
+  /** 算總花費 */
+  function total(o: Opt) {
+    const ad = Math.floor(num('ad', 2, 1)), ch = Math.floor(num('ch', 0)), n = ad + ch, rm = Math.floor(num('rm', Math.max(Math.ceil(ad / 2), Math.ceil(n / 3)), 1)), rate = num('ra', RATE, 0.01), N = R.length - 1, l = multi() ? segs(H) : H[0] && N > 0 ? [{ k: H[0], n: N }] : [];
+    const tk = R.flat().filter((s) => s.i !== 'plane'), paid = tk.filter((s) => s.c?.[0]), un = tk.filter((s) => !s.c || s.c[0] === null), ex = tk.filter((s) => s.c?.[2]), T = paid.reduce((a, s) => a + s.c![0]! * ad + (s.c![1] ?? s.c![0]!) * ch, 0);
+    let tr = 0; R.forEach((q, d) => { const r = run(q.map(cur), d, o); [...r.head, ...r.stops.flatMap((t) => [...(t.pre ?? []), t]), ...r.tail].forEach((x) => { const g = x.leg; if (g) tr += fare(g.km, { walk: g.walk, fast: /新幹線/.test(g.by), air: !!o.inn && [o.inn.k, o.out?.k].includes(g.from.k) || ('p' in x && x.air) }); }); });
+    const trp = num('tr', tr), car = !!o.car, last = R.length - 1, p1 = !!o.inn && !R[0].length, p2 = !!o.out && last > 0 && !R[last].length, g1 = p1 ? num('p1', PICK[o.inn!.k] ?? 0) : 0, g2 = p2 ? num('p2', PICK[o.out!.k] ?? 0) : 0, cd = R.length - +p1 - +p2, TR = car ? num('ca', CAR) * cd + g1 + g2 : trp * ad + (trp / 2) * ch;
+    const B = l.map((x) => { const h = HB[x.k], key = h?.i ?? x.k, def = h?.r ?? MED[x.k]?.[0] ?? 0, p = bedP[key] ?? def; return { ...x, h, key, def, p, y: p * x.n * rm }; }), bed = B.reduce((a, x) => a + x.y, 0), eat = num('ea', 0) * n * R.length, fl = o.inn || o.out ? num('fl', FLY) * n : 0;
+    return { ad, ch, n, rm, rate, tk, paid, un, ex, T, tr, trp, TR, car, p1, p2, g1, g2, cd, B, bed, eat, fl, all: (T + TR + bed + eat) * rate + fl };
+  }
+  /** 包車怎麼算的 */
+  const carSay = (c: ReturnType<typeof total>, o: Opt) => [c.cd && `包車 ${c.cd} 天，一天 ${money(num('ca', CAR))} 円`, c.p1 && `${o.inn!.n}接機 ${c.g1 ? `${money(c.g1)} 円` : '還沒有價錢，沒算進去'}`, c.p2 && `${o.out!.n}送機 ${c.g2 ? `${money(c.g2)} 円` : '還沒有價錢，沒算進去'}`].filter(Boolean).join('；') + '（參考價）';
+  function cost(o: Opt) {
+    const c = total(o), nt = (y: number) => `台幣 ${twd(y, c.rate)}`, who = `${c.ad} 大${c.ch ? ` ${c.ch} 小` : ''}`, box = $('pl-cl');
+    $('co-trl').hidden = c.car; document.querySelectorAll<HTMLElement>('.co-car').forEach((x, i) => { x.hidden = !c.car || (i === 1 && !c.p1) || (i === 2 && !c.p2); }); ([['p1', o.inn, '接機'], ['p2', o.out, '送機']] as const).forEach(([k, p, t]) => { if (p) { $(`co-${k}l`).textContent = `${p.n}${t}，參考價（円）`; cin(k).placeholder = PICK[p.k] ? money(PICK[p.k]) : '請填車行報價'; } }); cin('tr').placeholder = `估 ${money(c.tr)}`; cin('rm').placeholder = String(Math.max(Math.ceil(c.ad / 2), Math.ceil(c.n / 3)));
+    const sum = $('pl-csum'); sum.replaceChildren('全部約 ', el('b', '', `台幣 ${money(Math.round(c.all / 100) * 100)}`), `，一人約 ${money(Math.round(c.all / c.n / 100) * 100)}`);
+    const row = (t: string, s: string | Node, y: string, z = '', k = '') => { const r = el('div', `pl-cr ${k}`), d = el('div'), v = el('span', '', y); d.append(el('b', '', t)); if (s) d.append(typeof s === 'string' ? el('small', '', s) : s); if (z) v.append(el('small', '', z)); r.append(d, v); return r; };
+    const rows: HTMLElement[] = [];
+    if (c.fl) rows.push(row('機票', `${who}，來回`, `台幣 ${money(c.fl)}`));
+    const tl = el('details', 'pl-near'); tl.append(el('summary', '', `${c.paid.length} 個景點要門票`)); c.paid.forEach((s) => tl.append(el('small', '', `${s.n}：大人 ${money(s.c![0]!)} 円${c.ch ? `，小孩 ${s.c![1] ? `${money(s.c![1]!)} 円` : '免費'}` : ''}${s.c![2] ? '（依日期或設施，可能更高）' : ''}`)));
+    if (c.un.length) tl.append(el('small', '', `沒有算進去（票價不固定或還沒查到）：${c.un.map((s) => s.n).join('、')}`)); const free = c.ex.filter((s) => !s.c![0]); if (free.length) tl.append(el('small', '', `進去免費，但裡面有設施要另外付錢：${free.map((s) => s.n).join('、')}`));
+    rows.push(row('門票', c.paid.length || c.un.length || free.length ? tl : '都不用門票', `${money(c.T)} 円`, nt(c.T)));
+    rows.push(row(c.car ? '包車' : '大眾運輸', c.car ? carSay(c, o) : `${who}，一人約 ${money(c.trp)} 円`, `${money(c.TR)} 円`, nt(c.TR)));
+    c.B.forEach((x) => { const s = el('div'), i = el('input', 'field') as HTMLInputElement, lb = el('label', '', `${x.n} 晚 × ${c.rm} 間，一間一晚（円） `); i.type = 'number'; i.inputMode = 'numeric'; i.min = '0'; i.step = '100'; i.value = String(x.p || ''); i.dataset.bed = x.key; i.onchange = () => { const v = parseFloat(i.value); if (Number.isFinite(v) && v >= 0 && v !== x.def) bedP[x.key] = v; else delete bedP[x.key]; cost(opt()); save(); }; lb.append(i); s.append(el('small', '', x.h ? area(x.k)!.n : '還沒選飯店，用這一帶的中間價'), lb); rows.push(row(`住宿：${x.h?.n ?? area(x.k)!.n}`, s, `${money(x.y)} 円`, nt(x.y))); });
+    if (!c.B.length && R.length > 1) rows.push(row('住宿', '上面選了住哪一區才會算', '還沒算'));
+    if (c.eat) rows.push(row('吃飯和其他', `${c.n} 人 × ${R.length} 天`, `${money(c.eat)} 円`, nt(c.eat)));
+    rows.push(row('全部', `一人約台幣 ${money(Math.round(c.all / c.n / 100) * 100)}${c.eat ? '' : '，還沒算吃飯和買東西'}`, `台幣 ${money(Math.round(c.all / 100) * 100)}`, '', 'sum')); box.replaceChildren(...rows);
+  }
+  CI.forEach((k) => { cin(k).oninput = () => { if (R.length) { cost(opt()); save(); } }; });
   function make() {
     touched = false; setWant(getWant().filter((k) => !auto.has(k))); auto.clear(); const z = plan(want().map(cur), fixed(), opt());
     if (gap.value) { const f = fill(z.g, [...P.values()].filter((s) => !z.x.some((x) => x.k === s.k)), { ...opt(), n: z.g.length }); z.g = f.g; f.add.forEach((s) => auto.add(s.k)); setWant([...getWant(), ...auto]); }
@@ -336,19 +443,23 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   out.onchange = arr.onchange = dep.onchange = () => { stays(); rebase(); };
   gap.onchange = () => { if (R.length) make(); }; $('pl-redo').querySelector('button')!.onclick = () => make();
   $('pl-clear').onclick = () => { setWant([]); R = []; X = []; must.clear(); auto.clear(); chips(); show(); };
-  const url = () => `${location.origin}${location.pathname}#p=${R.map((q) => q.map((s) => s.k).join('.')).join('-')}&d=${date.value}&s=${start.value}${mode.value && '&c=car'}${/[a-z]/.test(bases()) ? `&b=${bases()}` : ''}${fsel.some(Boolean) ? `&f=${[tw.value, ...fsel].join('.')}` : ''}`;
+  const url = () => `${location.origin}${location.pathname}#p=${R.map((q) => q.map((s) => s.k).join('.')).join('-')}&d=${date.value}&s=${start.value}${mode.value && '&c=car'}${/[a-z]/.test(bases()) ? `&b=${bases()}` : ''}${fsel.some(Boolean) ? `&f=${[tw.value, ...fsel].join('.')}` : ''}${(() => { const u = [...new Set(H)].filter((k) => HB[k]).map((k) => `${k}~${HB[k].i}`).join(','); return u && `&h=${u}`; })()}`;
   async function copy(b: HTMLButtonElement, t: string) { const old = b.textContent; try { await navigator.clipboard.writeText(t); b.textContent = '已複製'; } catch { b.textContent = '沒辦法複製，請長按選取'; } setTimeout(() => { b.textContent = old; }, 1800); }
-  const lines = (r: ReturnType<typeof run>) => [...r.head, ...r.stops.flatMap((t) => [...(t.pre ?? []), t]), ...r.tail].map((t) => `${t.leg ? `　↓ ${t.leg.by}約 ${dur(t.leg.t)}\n` : ''}${'s' in t ? `${hm(t.at)}–${hm(t.end)} ${t.s.n}` : `${hm(t.at)} ${t.p.n}（${t.text}）`}`);
-  $('pl-copy').onclick = (e) => { const o = opt(); copy(e.currentTarget as HTMLButtonElement, R.map((q, d) => `第 ${d + 1} 天 ${dayName(d, o)}（${o.car ? '包車' : '大眾運輸'}）\n` + lines(run(q.map(cur), d, o)).join('\n')).join('\n\n') + `\n\n${url()}`); };
+  const lines = (r: ReturnType<typeof run>) => [...r.head, ...r.stops.flatMap((t) => [...(t.pre ?? []), t]), ...r.tail].map((t) => `${t.leg ? `　↓ ${t.leg.by}約 ${dur(t.leg.t)}\n` : ''}${'s' in t ? `${hm(t.at)}–${hm(t.end)} ${t.s.n}` : `${hm(t.at)} ${HB[t.p.k]?.n ?? t.p.n}（${t.text}）`}`);
+  $('pl-copy').onclick = (e) => { const o = opt(); copy(e.currentTarget as HTMLButtonElement, R.map((q, d) => `第 ${d + 1} 天 ${dayName(d, o)}（${o.car ? '包車' : '大眾運輸'}）\n` + lines(run(q.map(cur), d, o)).join('\n')).join('\n\n') + `\n\n全部約台幣 ${money(Math.round(total(o).all / 100) * 100)}（${total(o).n} 人，估算）\n${url()}`); };
   $('pl-pdf').onclick = async (e) => {
     const b = e.currentTarget as HTMLButtonElement, o = opt(), msg = $('pl-pm'), tell = (t: string) => { msg.textContent = t; msg.hidden = false; }; b.disabled = true; tell('正在做 PDF');
     try {
-      const node = (x: Base): Row[] => [...(x.leg ? [mv(x.leg, x.p)] : []), { dot: true, time: hm(x.at), big: x.p.n, small: [x.text], warn: x.warn }], mv = (g: Leg, q: Pt, eat = ''): Row => ({ move: `${g.by}約 ${dur(g.t)}${eat}`, link: ['查路線', dir(g.from as Spot, q as Spot, g.walk ? 'walking' : o.car ? 'driving' : 'transit')] });
+      const node = (x: Base): Row[] => [...(x.leg ? [mv(x.leg, x.p)] : []), { dot: true, time: hm(x.at), big: HB[x.p.k]?.n ?? x.p.n, small: [x.text], warn: x.warn }], mv = (g: Leg, q: Pt, eat = ''): Row => ({ move: `${g.by}約 ${dur(g.t)}${eat}`, link: ['查路線', dir(g.from as Spot, q as Spot, g.walk ? 'walking' : o.car ? 'driving' : 'transit')] });
       const sheets: Sheet[] = []; const N = R.length - 1, bd = multi() ? segs(H) : H[0] && N > 0 ? [{ k: H[0], n: N }] : []; let i = 0;
-      if (bd.length) sheets.push({ title: '住宿', sub: [], rows: bd.map((x) => { const t = o.date ? `${dayName(i, o)}入住，${dayName(i + x.n, o)}退房` : ''; i += x.n; return { big: `${area(x.k)!.n}　${x.n} 晚`, small: [t], time: '' }; }) });
-      R.forEach((q, d) => { const r = run(q.map(cur), d, o), rows: Row[] = r.head.flatMap(node); r.stops.forEach((t) => { t.pre?.forEach((x) => rows.push(...node(x))); if (t.leg) rows.push(mv(t.leg, t.s, `${t.lunch ? '，中間吃午餐' : ''}${t.dinner ? '，中間吃晚餐' : ''}`)); const raw = t.s.h ? (t.s.h.length === 1 ? t.s.h[0] : o.date ? t.s.h[wdOf(o, d)!] : '') : ''; rows.push({ time: hm(t.at), big: t.s.n, small: [`${hm(t.at)}–${hm(t.end)}，停留 ${dur(t.end - t.at)}${raw ? `，營業 ${raw}` : ''}`, t.s.b ? `${WHEN[t.s.b[0]]}：${t.s.b[3]}` : ''], warn: t.warn.join('；') }); }); r.tail.forEach((x) => rows.push(...node(x))); sheets.push({ title: `第 ${d + 1} 天　${dayName(d, o)}`, sub: [], color: C[d % C.length], rows }); });
+      if (bd.length) sheets.push({ title: '住宿', sub: [], rows: bd.map((x) => { const t = o.date ? `${dayName(i, o)}入住，${dayName(i + x.n, o)}退房` : ''; i += x.n; return { big: `${HB[x.k] ? `${HB[x.k].n}（${area(x.k)!.n}）` : area(x.k)!.n}　${x.n} 晚`, small: [t], time: '' }; }) });
+      const pics = new Map<string, HTMLImageElement>(); if (photo.checked) await Promise.all(R.flat().filter((s) => s.f).map((s) => new Promise<void>((ok) => { const m = new Image(); m.onload = () => { pics.set(s.k, m); ok(); }; m.onerror = () => ok(); m.src = `/photos/${s.t}.webp`; })));
+      R.forEach((q, d) => { const r = run(q.map(cur), d, o), rows: Row[] = r.head.flatMap(node); r.stops.forEach((t) => { t.pre?.forEach((x) => rows.push(...node(x))); if (t.leg) rows.push(mv(t.leg, t.s, `${t.lunch ? '，中間吃午餐' : ''}${t.dinner ? '，中間吃晚餐' : ''}`)); const raw = t.s.h ? (t.s.h.length === 1 ? t.s.h[0] : o.date ? t.s.h[wdOf(o, d)!] : '') : ''; rows.push({ time: hm(t.at), big: t.s.n, small: [`${hm(t.at)}–${hm(t.end)}，停留 ${dur(t.end - t.at)}${raw ? `，營業 ${raw}` : ''}`, t.s.b ? `${WHEN[t.s.b[0]]}：${t.s.b[3]}` : ''], warn: t.warn.join('；'), img: pics.get(t.s.k) }); }); r.tail.forEach((x) => rows.push(...node(x))); sheets.push({ title: `第 ${d + 1} 天　${dayName(d, o)}`, sub: [], color: C[d % C.length], rows }); });
       if (X.length) sheets.push({ title: `排不下的 ${X.length} 個景點`, sub: [], rows: X.map((s) => ({ dot: true, big: s.n, small: [why(cur(s), R.length, o)] })) });
-      const fl = [o.f1 && `去程 ${o.f1}`, o.f2 && `回程 ${o.f2}`].filter(Boolean).join('，'), blob = await toPdf(`日本 ${R.length} 天行程`, [`${o.date ? `${date.value.replace(/-/g, '/')} 出發，` : ''}${R.flat().length} 個景點，${o.car ? '包車' : '大眾運輸'}`, fl].filter(Boolean), sheets, ['移動時間用兩地距離估算，出發前請按「查路線」看實際時間。', '營業時間、票價和公休可能會變，出發前請看官網。'], url());
+      const c = total(o), Y = (y: number) => `${money(y)} 円`, who = `${c.ad} 大${c.ch ? ` ${c.ch} 小` : ''}`;
+      sheets.push({ title: `花費估算　約台幣 ${money(Math.round(c.all / 100) * 100)}`, sub: [], rows: [...(c.fl ? [{ big: '機票', small: [`${who}，來回`], right: `台幣 ${money(c.fl)}` }] : []), { big: '門票', small: [c.paid.map((s) => `${s.n} ${money(s.c![0]!)}`).join('、'), c.un.length ? `沒算進去：${c.un.map((s) => s.n).join('、')}` : ''], right: Y(c.T) }, { big: c.car ? '包車' : '大眾運輸', small: [c.car ? carSay(c, o) : `${who}，一人約 ${Y(c.trp)}`], right: Y(c.TR) }, ...c.B.map((x) => ({ big: `住宿：${x.h?.n ?? area(x.k)!.n}`, small: [`${x.n} 晚 × ${c.rm} 間，一間一晚 ${Y(x.p)}${x.h ? '' : '（這一帶的中間價）'}`], right: Y(x.y) })), ...(c.eat ? [{ big: '吃飯和其他', small: [`${c.n} 人 × ${R.length} 天`], right: Y(c.eat) }] : []), { big: '一人約', small: [`1 円換台幣 ${c.rate}`], right: `台幣 ${money(Math.round(c.all / c.n / 100) * 100)}` }] });
+      const cr: string[] = []; if (pics.size) { PC ??= await fetch('/photo-credits.json').then((r) => r.json()); cr.push(`照片：${R.flat().filter((s) => pics.has(s.k)).map((s) => `${s.n} ${PC![s.t!][0]} ${PC![s.t!][1]}`).join('；')}。來源 Wikimedia Commons。`); }
+      const fl = [o.f1 && `去程 ${o.f1}`, o.f2 && `回程 ${o.f2}`].filter(Boolean).join('，'), blob = await toPdf(`日本 ${R.length} 天行程`, [`${o.date ? `${date.value.replace(/-/g, '/')} 出發，` : ''}${R.flat().length} 個景點，${o.car ? '包車' : '大眾運輸'}`, fl].filter(Boolean), sheets, ['移動時間用兩地距離估算，出發前請按「查路線」看實際時間。', '營業時間、票價和公休可能會變，出發前請看官網。花費是估算，機票和房價以訂的時候為準。', ...cr], url());
       const u = URL.createObjectURL(blob), a = el('a') as HTMLAnchorElement; a.href = u; a.download = `日本${R.length}天行程_${date.value || '未定日期'}.pdf`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
       tell(/Line\/|FBAN|FBAV|Instagram|Threads/i.test(navigator.userAgent) ? '如果沒有下載，請用 Safari 或 Chrome 打開這一頁再存一次。' : 'PDF 已經存到你的下載項目。');
     } catch { tell('這個瀏覽器沒辦法做 PDF，請換 Safari 或 Chrome 再試一次。'); }
@@ -359,10 +470,12 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   fetch('/flights.json').then((r) => r.json()).then((t: Table) => { FT = t; if (P.size) { stays(); if (R.length) show(); } }).catch(() => {});
   fetch('/places.json').then((r) => r.json()).then((j: { icons: Record<string, string>; places: Spot[] }) => {
     icons = j.icons; j.places.forEach((p) => P.set(p.k, p));
-    const h = new URLSearchParams(location.hash.slice(1)), shared = h.get('p'); let old: { d?: string; n?: string; s?: string; c?: string; b?: string; f?: string[]; r?: string[][]; x?: string[]; u?: string[]; a?: string[]; g?: string; m?: Record<string, number> } = {};
+    const h = new URLSearchParams(location.hash.slice(1)), shared = h.get('p'); let old: { d?: string; n?: string; s?: string; c?: string; b?: string; f?: string[]; r?: string[][]; x?: string[]; u?: string[]; a?: string[]; g?: string; m?: Record<string, number>; h?: Record<string, Fav>; ph?: boolean; co?: Record<string, string> & { bed?: Record<string, number> } } = {};
     try { old = JSON.parse(localStorage.getItem(KEEP) ?? '{}'); } catch {}
     const t = new Date(Date.now() + 864e5), next = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
     date.value = (shared && h.get('d')) || (old.d && old.d >= next ? old.d : next); if (old.n) days.value = old.n; if (old.g !== undefined) gap.value = old.g; start.value = (shared && h.get('s')) || old.s || '540';
+    if (old.ph === false) photo.checked = false; if (old.co) { CI.forEach((k) => { if (typeof old.co![k] === 'string') cin(k).value = old.co![k]; }); Object.assign(bedP, old.co.bed); }
+    if (!shared) Object.assign(HB, old.h); else (h.get('h') ?? '').split(',').forEach((z) => { const [k, i] = z.split('~'); if (area(k) && i) loadBeds(k).then((l) => { const x = l.find((y) => y[0] === i); if (x) { HB[k] = { i: x[0], n: x[1], r: x[2] || undefined, a: x[3], o: x[4], P: x[8] }; picked(); } }).catch(() => {}); });
     setBases(shared ? h.get('b') ?? '' : old.b);
     { const [a, x, y] = shared ? (h.get('f') ?? '').split('.') : old.f ?? []; if (TW.some((z) => z[0] === a)) tw.value = a; const ok = (z?: string) => (z && /^[A-Z0-9]{2}\d{2,4}$/.test(z) ? z : ''); fsel = [ok(x), ok(y)]; }
     if (shared) { R = shared.split('-').map((q) => q.split('.').map((k) => P.get(k)).filter((x): x is Spot => !!x)); days.value = String(Math.min(14, R.length)); tidy(); setWant([...getWant(), ...R.flat().map((s) => s.k)]); history.replaceState(null, '', location.pathname); }

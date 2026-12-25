@@ -305,11 +305,26 @@ for R in out['regions']:
     for e in R['extra']: jump.setdefault(e['name'],f"{R['id']}/"); jump.setdefault(e['id'],f"{R['id']}/")
 idx=[[R['name'],'大分區',R['id']+'/'] for R in out['regions']]+[[A['name'],R['name'],f"{R['id']}/{A['id']}/"] for R in out['regions'] for A in R['areas']]+[[p['name'],f"{R['name']}・{A['name']}" if A['name'] not in R['name'] else R['name'],f"{R['id']}/{A['id']}/#p{i+1}"] for R in out['regions'] for A in R['areas'] for i,p in enumerate(A['places'])]
 t1={t['id']:t for t in t100}
+PH_=json.load(open(os.path.join(D,'src/data/photos.json')))
+def yen(s,kid=False):
+    """票價字串 → 一個數字（円）；0 免費，None 沒查到。kid 找小學生那一段"""
+    if not s or re.match(r'還沒查到|待查|—|看|各|資料館另計|現在不能|河邊有收費',s): return None
+    P=[x for x in re.split(r'[；，]',s) if x]; f=lambda x:(lambda m:int(m[1].replace(',','')) if m else None)(re.search(r'([\d,]+)(?:[–～][\d,]+)? ?(?:円|日圓)',x))
+    if kid:
+        for x in P:
+            if re.search(r'小學|兒童|中小|國小|(?:^|[^\d])(?:[1-9]|1[0-2])(?: 歲以上|–1\d 歲| 歲到)|以下免費',x) and (f(x) is not None or '免費' in x): return 0 if '免費' in x else f(x)
+    if '免費' in P[0]: return 0
+    for x in P:
+        if f(x) is not None: return f(x)
+        if '免費' in x: return 0
 def pack(R,A,i,p):
     o=dict(k=p['id'],n=p['s'],i=p['i'],a=p['lat'],o=p['lng'],m=p['m'],b=best(p['name'],p.get('t')),r=f"{R['name']}・{A['name']}" if A['name'] not in R['name'] else R['name'],u=f"{R['id']}/{A['id']}/#p{i+1}")
     if not o['b']: del o['b']
     if p.get('e'): o['e']=1
     if p.get('t') and t1[p['t']]['lv']=='必排': o['p']=1
+    if p.get('t'):
+        q=t1[p['t']]; a_=yen(q['adult']); c_=0 if a_==0 else yen(q['child'],True); o['c']=[a_,a_ if c_ is None else c_]+([1] if a_ is not None and re.search(r'[；，（]|起|–.*円',q['adult']) else [])
+        if str(p['t']) in PH_: o['f']=1
     if p.get('t'): o['h']=t1[p['t']]['h'] if len(set(t1[p['t']]['h']))>1 else t1[p['t']]['h'][:1]; o['t']=p['t']
     return o
 P_=[pack(R,A,i,p) for R in out['regions'] for A in R['areas'] for i,p in enumerate(A['places'])]; assert len({x['k'] for x in P_})==len(P_)
