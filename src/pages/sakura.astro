@@ -1,0 +1,90 @@
+---
+import Base from '../layouts/Base.astro';
+import { href, site } from '../lib/site';
+import data from '../data/sakura.json';
+import map from '../data/map.json';
+import intro from '../data/intro.json';
+import fs from 'node:fs';
+type P = { t: number; id: string; s: string; adult?: string };
+const at = new Map<number, { p: P; u: string }>();
+for (const r of (map as any).regions) for (const a of r.areas) a.places.forEach((p: P, i: number) => { if (p.t && !at.has(p.t)) at.set(p.t, { p, u: `/map/${r.id}/${a.id}/#p${i + 1}` }); });
+const day = (s: string, n = 0) => { const d = new Date(`${s}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const md = (s: string) => `${+s.slice(5, 7)}/${+s.slice(8)}`;
+const B = 3, A = 5; // 好看的日子：滿開日前 3 天到後 5 天
+const city = data.city.map((c) => ({ ...c, a: day(c.f, -B), z: day(c.f, A) })).sort((x, y) => x.f.localeCompare(y.f));
+const weeks = [] as { a: string; z: string; l: typeof city }[];
+for (let a = '2027-03-20'; a < '2027-05-01'; a = day(a, 7)) { const z = day(a, 6); const l = city.filter((c) => { let n = 0; for (let d = a; d <= z; d = day(d, 1)) if (d >= c.a && d <= c.z) n++; return n >= 4; }); if (l.length) weeks.push({ a, z, l }); }
+const say = (t: number) => { const v = (intro as any)[t], l = v.t.split('。').filter(Boolean); return (l.find((x: string) => x.includes('櫻')) ?? l[0]) + '。'; };
+const NAME: Record<number, string> = { 861: '千鳥淵' };
+const pic = (t: number) => fs.existsSync(`public/photos/${t}.webp`);
+const spot = (t: number) => { const x = at.get(t); if (!x) throw new Error(`sakura: ${t}`); return x; };
+const ld = { '@context': 'https://schema.org', '@type': 'Article', headline: '2027 日本櫻花：你哪一週去，就去哪裡看', inLanguage: 'zh-Hant', datePublished: '2026-12-26', dateModified: '2026-12-26', author: { '@type': 'Person', name: '大豆' }, publisher: { '@type': 'Organization', name: site.name }, mainEntityOfPage: new URL('/sakura/', Astro.site).href };
+---
+<Base title="2027 日本櫻花預測：你哪一週去，就去哪裡看" description="填出發日期，就告訴你那幾天哪個城市的櫻花最好看。東京 3/27、大阪 3/31、京都 4/1、札幌 4/23 滿開，附各地賞櫻景點。" image={new URL('/og/sakura.jpg', Astro.site).href} imageAlt="2027 日本櫻花，哪一週去哪裡看" ogType="article" ld={ld}>
+  <header class="page-head">
+    <h1>2027 日本櫻花：你哪一週去，就去哪裡看</h1>
+    <p>東京 3/27、大阪 3/31、京都 4/1、札幌 4/23 滿開。這是 {md(data.issued)} 的第 {data.round} 次預測，下次更新是 {md(data.next)}。</p>
+  </header>
+
+  <form class="sk-f" id="sk" aria-label="查那幾天哪裡有櫻花" onsubmit="return false">
+    <label>到日本<input type="date" class="field" id="sk-a" min="2027-03-10" max="2027-05-10" value="2027-03-27" /></label>
+    <label>回台灣<input type="date" class="field" id="sk-z" min="2027-03-10" max="2027-05-10" value="2027-03-31" /></label>
+  </form>
+  <div id="sk-out" class="sk-out" aria-live="polite" data-c={JSON.stringify(city.map((c) => [c.n, c.a, c.z, c.f, href(c.m)]))}></div>
+
+  <section class="sec" aria-labelledby="sk-w">
+    <div class="sec-head"><h2 id="sk-w">一週一週看</h2><p>那一週有 4 天以上在好看的日子裡，才會列出來。</p></div>
+    <ul class="sk-w">{weeks.map((w) => <li><b>{md(w.a)}–{md(w.z)}</b><p>{w.l.map((c) => c.n).join('、')}</p></li>)}</ul>
+  </section>
+
+  <section class="sec" aria-labelledby="sk-c">
+    <div class="sec-head"><h2 id="sk-c">各城市和賞櫻景點</h2><p>照滿開的日子排，越上面越早。</p></div>
+    {city.map((c) => <article class="sk-c">
+      <h3>{c.n}</h3>
+      <p class="sk-d"><span>開花 <b>{md(c.o)}</b></span><span>滿開 <b>{md(c.f)}</b></span><span>好看的日子 <b>{md(c.a)}–{md(c.z)}</b></span></p>
+      {c.s.some((t) => at.has(t)) && <ul class="sk-s">{c.s.filter((t) => at.has(t)).map((t) => { const x = spot(t); return <li>{pic(t) && <img src={href(`/photos/${t}.webp`)} alt="" width="104" height="78" loading="lazy" />}<div><a href={href(x.u)}>{NAME[t] ?? x.p.s}</a><p>{say(t)}</p></div></li>; })}</ul>}
+      <p><a class="sk-m" href={href(c.m)}>看{c.n}的景點地圖</a></p>
+    </article>)}
+  </section>
+
+  <section class="sec" aria-labelledby="sk-o">
+    <div class="sec-head"><h2 id="sk-o">那幾天去不了，還有這些</h2></div>
+    <ul class="sk-s">{data.more.map((m) => { const x = spot(m.s); return <li>{pic(m.s) && <img src={href(`/photos/${m.s}.webp`)} alt="" width="104" height="78" loading="lazy" />}<div><span>{m.w}</span><a href={href(x.u)}>{x.p.s}</a><p>{m.t}</p></div></li>; })}</ul>
+  </section>
+
+  <p class="sk-go"><a class="btn btn-ink" href={href('/plan/')}>選好景點，排成行程</a> <a class="btn btn-line" href={href('/flights/')}>查那天的航班</a></p>
+
+  <div class="notice"><p>開花和滿開日是日本氣象株式會社預測的染井吉野櫻，會跟著天氣變。「好看的日子」是我們用滿開前 {B} 天到後 {A} 天算的，下大雨或颳大風會提早掉花。出發前一週請再看一次最新預測。</p>
+    <p>資料來源：{data.src.map(([n, u], i) => <>{i > 0 && '、'}<a href={u} rel="noopener nofollow">{n}</a></>)}。照片來源列在各景點頁。</p></div>
+</Base>
+
+<script>
+  const out = document.getElementById('sk-out')!, C = JSON.parse(out.dataset.c!) as [string, string, string, string, string][];
+  const a = document.getElementById('sk-a') as HTMLInputElement, z = document.getElementById('sk-z') as HTMLInputElement;
+  const T = (s: string) => Date.parse(`${s}T00:00:00Z`) / 864e5, md = (s: string) => `${+s.slice(5, 7)}/${+s.slice(8)}`;
+  const el = (t: string, x = '') => { const e = document.createElement(t); e.textContent = x; return e; };
+  function show() {
+    out.replaceChildren(); if (!a.value || !z.value) return;
+    if (z.value < a.value) { out.append(el('p', '回台灣的日子比去日本早，請再選一次。')); return; }
+    const n = T(z.value) - T(a.value) + 1, l = C.map((c) => ({ c, d: Math.min(T(z.value), T(c[2])) - Math.max(T(a.value), T(c[1])) + 1 })).filter((x) => x.d > 0).sort((x, y) => y.d - x.d || T(x.c[3]) - T(y.c[3]));
+    if (!l.length) { const m = C.map((c) => ({ c, g: T(a.value) > T(c[2]) ? T(a.value) - T(c[2]) : T(c[1]) - T(z.value) })).sort((x, y) => x.g - y.g)[0].c; out.append(el('h2', '那幾天，這 14 個城市都不在好看的日子'), el('p', `最接近的是${m[0]}，好看的日子是 ${md(m[1])} 到 ${md(m[2])}。`)); return; }
+    out.append(el('h2', `${md(a.value)} 到 ${md(z.value)}，去這裡看`)); const ul = el('ul');
+    for (const { c, d } of l) { const li = el('li'), k = el('a', c[0]) as HTMLAnchorElement; k.href = c[4]; li.append(k, el('p', `${d >= n ? '每天都好看' : `${n} 天裡有 ${d} 天好看`}，${md(c[3])} 滿開`)); ul.append(li); } out.append(ul);
+  }
+  a.onchange = () => { if (a.value && z.value < a.value) { const d = new Date(`${a.value}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 4); z.value = d.toISOString().slice(0, 10); } show(); }; z.onchange = show; show();
+</script>
+
+<style is:global>
+  .sk-f { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 560px; margin-top: 28px; padding: 20px; background: var(--mist); border-radius: 14px; }
+  .sk-f label { display: grid; gap: 6px; min-width: 0; font-weight: 700; } .sk-f .field { min-width: 0; width: 100%; font-weight: 400; -webkit-appearance: auto; }
+  .sk-out { margin-top: 24px; } .sk-out h2 { font-size: 1.4rem; font-weight: 800; margin: 0; } .sk-out ul { list-style: none; margin: 10px 0 0; padding: 0; max-width: 720px; }
+  .sk-out li { display: grid; grid-template-columns: 5.2em minmax(0, 1fr); align-items: center; border-top: 2px solid var(--line); } .sk-out li a { display: inline-flex; align-items: center; min-height: 52px; font-size: 1.15rem; font-weight: 800; } .sk-out li p { margin: 0; }
+  .sk-w { list-style: none; margin: 14px 0 0; padding: 0; max-width: 720px; } .sk-w li { display: grid; grid-template-columns: 7.4em minmax(0, 1fr); gap: 0 12px; padding: 14px 0; border-top: 2px solid var(--line); } .sk-w b { font-size: 1.1rem; } .sk-w p { margin: 0; }
+  .sk-c { padding: 24px 0 14px; border-top: 2px solid var(--line); } .sk-c h3 { margin: 0; font-size: 1.35rem; font-weight: 800; }
+  .sk-d { display: flex; flex-wrap: wrap; gap: 4px 24px; margin: 8px 0 0; } .sk-d span { color: var(--muted); } .sk-d b { color: var(--ink); font-size: 1.1rem; }
+  .sk-s { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 40px; } .sk-s li { display: flex; gap: 14px; align-items: flex-start; min-width: 0; } .sk-s img { flex: none; width: 104px; height: 78px; object-fit: cover; border-radius: 8px; }
+  .sk-s div { min-width: 0; } .sk-s span { display: block; color: var(--muted); font-weight: 700; } .sk-s a { display: inline-flex; align-items: center; min-height: 44px; font-size: 1.1rem; font-weight: 800; } .sk-s p { margin: 0; line-height: 1.65; }
+  .sk-m { display: inline-flex; align-items: center; min-height: 44px; } .sk-go { display: flex; flex-wrap: wrap; gap: 12px; margin: 36px 0 0; }
+  @media (max-width: 440px) { .sk-f { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 720px) { .sk-s { grid-template-columns: minmax(0, 1fr); } .sk-f { padding: 16px; } }
+</style>

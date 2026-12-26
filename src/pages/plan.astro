@@ -8,7 +8,7 @@ import { RATE, RATE_DAY, PRICE_DAY, FLY, CAR, PICK } from '../lib/cost';
 const HR = new Map(hotels.map((h) => [h.id, h.r])), med = Object.fromEntries(Object.entries(NEAR).map(([k, z]) => { const l = z.ids.map((i) => HR.get(i)).filter((x): x is number => !!x).sort((a, b) => a - b); return [k, [l.length ? Math.round(l[Math.floor(l.length / 2)] / 100) * 100 : 0, z.ids.length]]; }));
 const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) => x.g === g)] as const);
 ---
-<Base title="排行程：選好想去的景點，一鍵排好" description="在地圖上按「加入想去」，回來按一鍵，就照位置、營業時間、公休日和建議時段排成幾日遊。夕陽和夜景會照你出發那天的日落時間安排。">
+<Base image={new URL('/og/plan.jpg', Astro.site).href} imageAlt="日本行程，按一鍵排好" title="排行程：選好想去的景點，一鍵排好" description="在地圖上按「加入想去」，回來按一鍵，就照位置、營業時間、公休日和建議時段排成幾日遊。夕陽和夜景會照你出發那天的日落時間安排。">
   <header class="page-head">
     <h1>排行程</h1>
     <p>把想去的景點收進來，按一鍵就排好，會照位置、營業時間、公休日和建議時段。選航班、玩幾天、晚上住哪一區，每天的起點和終點會自動帶入。</p>
@@ -48,6 +48,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
 
   <section id="pl-out" hidden aria-live="polite">
     <div class="pl-top"><h2 id="pl-title"></h2><div class="pl-share"><button type="button" id="pl-pdf" class="btn btn-ink">存成 PDF</button><button type="button" id="pl-copy" class="btn btn-line">複製文字</button><button type="button" id="pl-link" class="btn btn-line">複製連結</button></div></div>
+    <p class="pl-ask"><button type="button" id="pl-line" class="btn btn-line">用 LINE 傳給大豆看</button><span id="pl-ls">想包車、訂飯店，或是不確定排得順不順，都可以問。</span></p>
     <p id="pl-pm" class="pl-soft" role="status" hidden></p>
     <p id="pl-redo" class="pl-redo" hidden><span>行程改過了，時間可能不順。</span><button type="button" class="btn btn-ink">一鍵重排</button></p>
     <div class="pl-mode" role="group" aria-label="移動方式"><button type="button" data-m="" aria-pressed="true">大眾運輸版</button><button type="button" data-m="car" aria-pressed="false">包車版</button></div>
@@ -78,7 +79,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
       <p>移動時間是用兩地距離估的，只能抓個大概：大眾運輸含走到車站和等車，包車含上下車和市區塞車。出發前請按「查路線」看實際時間。</p>
       <p>住宿用車站當中心點，飯店離車站遠的話要再加時間。入境和領行李抓 1 小時 15 分，回程抓起飛前 2 小時半到機場。大眾運輸版會先回飯店放行李、拿行李，包車版行李放車上。城市之間照常見的新幹線、特急或巴士抓時間，再加 45 分鐘進站和等車。</p>
       <p>「幫我挑住哪裡」只挑區域。飯店列表是整理過的資料，不是推薦；房價和空房每天都在變，訂之前按連結查。</p>
-      <p>Trip.com 是推廣連結，你透過它訂機票或飯店，我們會有分潤；日期要在 Trip.com 上自己選。Booking.com 不是推廣連結，會自動帶入日期。</p>
+      <p>寫著日期的機票按鈕會打開 Trip.com，去程、回程和大人人數都填好了，我們沒有分潤。其他 Trip.com 按鈕是推廣連結，日期要自己選，你透過它訂，我們會有分潤。Booking.com 不是推廣連結，會自動帶入日期。</p>
       <p>航班時間來自<a href={href('/flights/')}>交通部的定期航班資料</a>，2026 年 12 月 24 日整理。航空公司會改班表，訂票和出發前請看航空公司官網。</p>
       <p>包車一天的時數和超時費，各家車行不一樣，訂車前先問清楚。</p>
       <p>一天最晚排到晚上 9 點半回到住的地方，看夜景那天到 10 點。中午和晚上各留 1 小時吃飯。排不下的景點會另外列出來，不會硬塞。</p>
@@ -137,6 +138,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   .pl-mode button { min-height: 50px; border: 0; background: #fff; font-weight: 700; cursor: pointer; }
   .pl-mode button[aria-pressed='true'] { background: var(--ink); color: #fff; }
   .pl-share { display: flex; gap: 10px; }
+  .pl-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 14px 0 18px; }
   .pl-map { height: 380px; border: 3px solid var(--ink); border-radius: 16px; overflow: hidden; z-index: 0; font-family: var(--sans); }
   .pl-map .leaflet-tile-pane { opacity: .7; } .pl-map .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
   .pl-pin { display: grid; place-items: center; width: 30px; height: 30px; border: 2.5px solid #fff; border-radius: 50%; background: var(--d); color: #fff; font: 800 15px/1 var(--sans); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
@@ -165,7 +167,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
     .pl-set .pl-fl, .pl-set .pl-fl:has(+ [hidden]) { grid-column: 1 / -1; }
     .pl-set { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; } .pl-set > .btn { grid-column: 1 / -1; min-height: 56px; font-size: 1.1rem; }
     .pl-ci { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px; gap: 10px; } .pl-cost { padding: 16px 14px; }
-    .pl-map { height: 46vh; min-height: 280px; } .pl-share { width: 100%; } .pl-share .btn { flex: 1; }
+    .pl-map { height: 46vh; min-height: 280px; } .pl-share { width: 100%; } .pl-share .btn { flex: 1; padding-inline: 6px; white-space: nowrap; }
   }
 </style>
 
@@ -176,7 +178,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   import { getWant, setWant } from '../lib/want';
   import { plan, why, spare, fill, around, run, pick, from, to, wdOf, hm, dur, order, AIRS, type Spot, type Opt, type Pt, type Leg, type Node as Base } from '../lib/plan';
   import { AREAS, GROUPS, book } from '../lib/stay';
-  import { hotel, air } from '../lib/trip';
+  import { hotel, air, airOn } from '../lib/trip';
   import { getFav, toggleFav, type Fav } from '../lib/favh';
   import { fare, money, twd, FLY, CAR, PICK, RATE } from '../lib/cost';
   import { toPdf, type Row, type Sheet } from '../lib/pdf';
@@ -250,10 +252,11 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   const ad = (t: string, u: string) => { const a = ext(t, u); a.rel = 'sponsored noopener'; return a; };
   /** 結果上面的機票和住宿清單 */
   function beds(o: Opt) {
-    const box = $('pl-beds'), N = R.length - 1, l = multi() ? segs(H) : H[0] && N > 0 ? [{ k: H[0], n: N }] : [], fare = o.inn && o.out === o.inn ? air(tw.value, o.inn.k) : undefined; box.hidden = !l.length && !fare; let d = 0;
-    const ul = el('ul'); if (fare) { const li = el('li'); li.append(el('b', '', `${TW.find((x) => x[0] === tw.value)![1]}－${o.inn!.n}`), el('span', '', '來回機票'), ad('看 Trip.com 票價', fare)); ul.append(li); }
-    l.forEach((x) => { const li = el('li'), a = area(x.k)!; li.append(el('b', '', HB[x.k] ? `${HB[x.k].n}（${a.n}）` : a.n), el('span', '', `${x.n} 晚`), el('span', 'pl-soft', o.date ? `${dayName(d, o)}入住，${dayName(d + x.n, o)}退房` : ''), ad('看 Trip.com', hotel(x.k)!), ext('看 Booking.com', book(a, ymd(o, d), ymd(o, d + x.n)))); d += x.n; ul.append(li); }); box.replaceChildren(el('h3', '', fare ? (l.length ? '機票和住宿' : '機票') : '住宿'), ul);
+    const box = $('pl-beds'), N = R.length - 1, l = multi() ? segs(H) : H[0] && N > 0 ? [{ k: H[0], n: N }] : [], rt = !!o.inn && o.out === o.inn, fare = rt ? air(tw.value, o.inn!.k) : undefined, on = rt && o.date ? airOn(tw.value, o.inn!.k, ymd(o, 0), N > 0 ? ymd(o, N) : '', Math.min(9, Math.max(1, +$<HTMLInputElement>('co-ad').value || 2))) : ''; box.hidden = !l.length && !fare && !on; let d = 0;
+    const ul = el('ul'); if (fare || on) { const li = el('li'), md = (x: string) => x.slice(5).split('-').map(Number).join('/'); li.append(el('b', '', `${TW.find((x) => x[0] === tw.value)![1]}－${o.inn!.n}`), el('span', '', N > 0 ? '來回機票' : '機票')); if (on) li.append(ext(`到 Trip.com 看 ${md(ymd(o, 0))}${N > 0 ? `–${md(ymd(o, N))}` : ''} 票價`, on)); if (fare) li.append(ad(on ? '用推廣連結看（日期自己選）' : '看 Trip.com 票價', fare)); ul.append(li); }
+    l.forEach((x) => { const li = el('li'), a = area(x.k)!; li.append(el('b', '', HB[x.k] ? `${HB[x.k].n}（${a.n}）` : a.n), el('span', '', `${x.n} 晚`), el('span', 'pl-soft', o.date ? `${dayName(d, o)}入住，${dayName(d + x.n, o)}退房` : ''), ad('看 Trip.com', hotel(x.k)!), ext('看 Booking.com', book(a, ymd(o, d), ymd(o, d + x.n)))); d += x.n; ul.append(li); }); box.replaceChildren(el('h3', '', fare || on ? (l.length ? '機票和住宿' : '機票') : '住宿'), ul);
   }
+  $('co-ad').addEventListener('change', () => { if (R.length) beds(opt()); });
   /** 航班選單：照日期、機場列出直飛班次，選了就帶入時間 */
   function flights() {
     const msg: string[] = [], back = fixed() ? shift(date.value || '2027-01-01', fixed() - 1) : R.length ? shift(date.value || '2027-01-01', R.length - 1) : '', city = TW.find((x) => x[0] === tw.value)![1];
@@ -465,6 +468,8 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
     } catch { tell('這個瀏覽器沒辦法做 PDF，請換 Safari 或 Chrome 再試一次。'); }
     b.disabled = false;
   };
+  // 手機：打開官方 LINE 的聊天室，訊息先填好，客人自己按送出。電腦版 LINE 不支援，改成複製文字再打開加好友頁
+  $('pl-line').onclick = async () => { const o = opt(), t = `大豆你好，這是我排的日本 ${R.length} 天行程${o.date ? `（${date.value.replace(/-/g, '/')} 出發）` : ''}，想請你看看：\n` + R.map((q, d) => `第 ${d + 1} 天：${q.map((s) => s.n).join('、')}`).join('\n') + `\n${url()}`; if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) { location.href = `https://line.me/R/oaMessage/%40808kfnso/?${encodeURIComponent(t)}`; return; } let ok = true; try { await navigator.clipboard.writeText(t); } catch { ok = false; } const k = el('a', '', '打開大豆的 LINE') as HTMLAnchorElement; k.href = 'https://line.me/R/ti/p/%40808kfnso'; k.target = '_blank'; k.rel = 'noopener'; $('pl-ls').replaceChildren(ok ? '行程文字已經複製，加好友以後貼上送出。' : '請先按「複製文字」，加好友以後貼上送出。', k); };
   $('pl-link').onclick = (e) => copy(e.currentTarget as HTMLButtonElement, url());
 
   fetch('/flights.json').then((r) => r.json()).then((t: Table) => { FT = t; if (P.size) { stays(); if (R.length) show(); } }).catch(() => {});

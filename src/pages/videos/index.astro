@@ -4,7 +4,7 @@ import VideoCard from '../../components/VideoCard.astro';
 import { articles, byLine } from '../../lib/site';
 const lines = byLine();
 ---
-<Base title="全部影片" description={`大豆的1000個日本問題全部 ${articles.length} 支影片，每一支都有文字版、章節和資料來源。依機票、入境、住宿、行程、美食、景點、文化分類。`}>
+<Base image={new URL('/og/videos.jpg', Astro.site).href} imageAlt="每支影片，都有文字版" title="全部影片" description={`大豆的1000個日本問題全部 ${articles.length} 支影片，每一支都有文字版、章節和資料來源。依機票、入境、住宿、行程、美食、景點、文化分類。`}>
   <header class="page-head">
     <h1>全部影片</h1>
     <p>每一支都有文字版。不想看影片，點進去直接看字就好。</p>

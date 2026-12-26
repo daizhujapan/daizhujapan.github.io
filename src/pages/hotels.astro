@@ -8,7 +8,7 @@ const on = hotels.filter((h) => h.k === 'o').length, n = hotels.length.toLocaleS
 const F = new Map(hotels.map((h) => [h.id, info(h).f])), num = (l: typeof hotels, k: string) => l.filter((h) => F.get(h.id)!.includes(k)).length;
 const HOT: [string, string][] = [['上野', 'tokyo/#ueno'], ['新宿', 'tokyo/#shinjuku'], ['大阪難波', 'osaka/#near-namba'], ['京都車站', 'kyoto/#near-kyoto'], ['河口湖', 'yamanashi/#near-kawaguchiko'], ['箱根湯本', 'kanagawa/#near-hakone'], ['博多', 'fukuoka/#near-hakata'], ['札幌', 'hokkaido/#near-sapporo']];
 ---
-<Base title="日本飯店" description={`日本 47 個都道府縣 ${n} 間飯店和溫泉旅館：東橫INN、APA、Route Inn、Super Hotel 等連鎖飯店，照地區整理地址、電話和停車場。`}>
+<Base image={new URL('/og/hotels.jpg', Astro.site).href} imageAlt="日本飯店，照地區找" title="日本飯店" description={`日本 47 個都道府縣 ${n} 間飯店和溫泉旅館：東橫INN、APA、Route Inn、Super Hotel 等連鎖飯店，照地區整理地址、電話和停車場。`}>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" set:html={sprite(['train', 'onsen', 'wave', 'onigiri', 'gassho', 'building']) + BUS} />
   <header class="hx-h">
     <div>

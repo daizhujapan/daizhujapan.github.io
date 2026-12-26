@@ -61,6 +61,7 @@ const isActive = (p: string) => here === href(p) || here.startsWith(href(p));
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
     <link rel="preconnect" href="https://i.ytimg.com" />
+    {site.ga && <><script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${site.ga}`}></script><script is:inline set:html={`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${site.ga}')`} /></>}
     {ld && <script is:inline type="application/ld+json" set:html={jsonLd(ld)} />}
   </head>
   <body>
@@ -99,6 +100,8 @@ const isActive = (p: string) => here === href(p) || here.startsWith(href(p));
           <p class="foot-t">網站</p>
           {nav.map((n) => <a href={href(n.p)}>{n.label}</a>)}
           <a href={href('/hotels/')}>日本飯店</a>
+          <a href={href('/plan/')}>排行程</a>
+          <a href={href('/sakura/')}>2027 櫻花</a>
           <a href={href('/contact/')}>聯絡</a>
         </nav>
         <nav class="foot-lines" aria-label="分類">

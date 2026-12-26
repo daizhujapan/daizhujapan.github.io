@@ -38,7 +38,7 @@ const ld = {
   ],
 };
 ---
-<Base fullTitle={`${site.name}｜去日本前的問題，影片和文字都有答案`} description={`機票、入境、住宿稅、自駕、行程、美食：${articles.length} 支影片全部寫成文字，${questionCount} 個日本旅遊問題直接給答案，每篇附資料來源。`} ld={ld}>
+<Base image={new URL('/og/home.jpg', Astro.site).href} imageAlt="去日本前，先問大豆" fullTitle={`${site.name}｜去日本前的問題，影片和文字都有答案`} description={`機票、入境、住宿稅、自駕、行程、美食：${articles.length} 支影片全部寫成文字，${questionCount} 個日本旅遊問題直接給答案，每篇附資料來源。`} ld={ld}>
   <section slot="hero" class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-in">
       <div>
@@ -107,6 +107,7 @@ const ld = {
     </a>
     <a class="tool" href={href('/tokyo/')}><Doodle n="tower" s={60} /><span><b>東京與近郊 {tokyo.length} 個景點</b>門票、營業時間、停車、團體價放在一張地圖上，可以篩選。</span></a>
 <a class="tool" href={href('/plan/')}><Doodle n="train" s={60} /><span><b>一鍵排行程</b>把想去的景點收起來，照位置、公休日和日落時間排好每一天。</span></a>
+    <a class="tool" href={href('/sakura/')}><Doodle n="sakura" s={60} /><span><b>2027 櫻花</b>填你出發的日期，就告訴你那幾天去哪個城市看。</span></a>
     <a class="tool" href={href('/hotels/')}><Doodle n="onsen" s={60} /><span><b>找飯店</b>全日本 {hotels.length.toLocaleString('en-US')} 間飯店和溫泉旅館，查地址、電話、停車場，還有官網或 Jalan 頁。</span></a>
   </section>
   <script>

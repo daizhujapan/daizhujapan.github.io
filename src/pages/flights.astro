@@ -9,28 +9,29 @@ const last = shift(t.d, t.n - 1), rows = t.f.map((x) => x.split(' '));
 const jp = AIRS.map((a) => ({ ...a, c: a.k.toUpperCase(), l: TW.map(([k, n]) => ({ k, n, air: [...new Set(rows.filter((r) => r[1] === k && r[2] === a.k.toUpperCase()).map((r) => AIRLINE[r[0].slice(0, 2)]))] })).filter((x) => x.air.length) })).filter((a) => a.l.length);
 const gs = [...new Set(jp.map((a) => a.g))].map((g) => [g, jp.filter((a) => a.g === g)] as const);
 ---
-<Base title="台灣飛日本航班時刻表" description={`台灣直飛日本 ${jp.length} 個機場的每日航班：選日期和機場，就看得到班號、起飛和抵達時間。桃園、松山、高雄、台中、台南出發都有。`}>
+<Base image={new URL('/og/flights.jpg', Astro.site).href} imageAlt="台灣飛日本，哪天有班機" title="台灣飛日本航班時刻表" description={`台灣直飛日本 ${jp.length} 個機場的每日航班：選日期和機場，就看得到班號、起飛和抵達時間。桃園、松山、高雄、台中、台南出發都有。`}>
   <header class="page-head">
     <h1>台灣飛日本航班</h1>
-    <p>選日期和機場，看那天有哪些直飛班次。時間都是當地時間。</p>
+    <p>選去程、回程日期和機場，看那天有哪些直飛班次。時間都是當地時間。</p>
   </header>
   <form class="fl-f" id="fl" aria-label="查航班" onsubmit="return false">
-    <label>哪一天<input type="date" class="field" id="fl-d" min={t.d} max={last} /></label>
+    <label>去程<input type="date" class="field" id="fl-d" min={t.d} max={last} /></label>
+    <label>回程<input type="date" class="field" id="fl-r" min={t.d} max={last} /></label>
     <label>台灣機場<select class="field" id="fl-t">{TW.map(([k, n]) => <option value={k}>{n}</option>)}</select></label>
     <label>日本機場<select class="field" id="fl-j">{gs.map(([g, l]) => <optgroup label={g}>{l.map((a) => <option value={a.c}>{a.n}</option>)}</optgroup>)}</select></label>
   </form>
   <div id="fl-out" class="fl-two" aria-live="polite"></div>
-  <p class="fl-go"><a id="fl-buy" class="btn btn-line" target="_blank" rel="sponsored noopener" hidden>到 Trip.com 看機票價格</a> <a class="btn btn-ink" href={href('/plan/')}>選航班排行程</a></p>
+  <p class="fl-go"><a id="fl-on" class="btn btn-ink" target="_blank" rel="noopener" hidden>看這幾天的票價</a> <a id="fl-buy" class="btn btn-line" target="_blank" rel="sponsored noopener" hidden>用推廣連結看</a> <a class="btn btn-line" href={href('/plan/')}>選航班排行程</a></p>
 
   <section class="sec" aria-labelledby="fl-all">
     <div class="sec-head"><h2 id="fl-all">哪個機場有直飛</h2><p>{wd(t.d)}到 {wd(last)}之間有飛的航空公司。點機場名字，上面就會換成那條航線。</p></div>
     {gs.map(([g, l]) => <><h3 class="fl-g">{g}</h3><ul class="fl-l">{l.map((a) => <li><a href="#fl" data-to={a.c} data-from={a.l[0].k}>{a.n}</a>{a.l.map((x) => <p><b>{x.n}</b>{x.air.join('、')}</p>)}</li>)}</ul></>)}
   </section>
-  <div class="notice"><p>資料來源：交通部 TDX 運輸資料流通服務「國際線定期航班」，{t.d.replaceAll('-', '/')} 整理，只列實際執飛的班號。航空公司會改班表，也有些航線還沒公布到最後，訂票和出發前請看航空公司官網。</p><p>「到 Trip.com 看機票價格」是推廣連結，你透過它訂票，我們會有分潤。日期要在 Trip.com 上自己選。</p></div>
+  <div class="notice"><p>資料來源：交通部 TDX 運輸資料流通服務「國際線定期航班」，{t.d.replaceAll('-', '/')} 整理，只列實際執飛的班號。航空公司會改班表，也有些航線還沒公布到最後，訂票和出發前請看航空公司官網。</p><p>寫著日期的按鈕會打開 Trip.com，日期已經幫你填好，我們沒有分潤。「用推廣連結看」要在 Trip.com 上自己選日期，你透過它訂票，我們會有分潤。兩邊都是 Trip.com。</p></div>
 </Base>
 
 <style is:global>
-  .fl-f { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 760px; margin-top: 28px; padding: 20px; background: var(--mist); border-radius: 14px; scroll-margin-top: 80px; }
+  .fl-f { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; max-width: 920px; margin-top: 28px; padding: 20px; background: var(--mist); border-radius: 14px; scroll-margin-top: 80px; }
   .fl-f label { display: grid; gap: 6px; min-width: 0; font-weight: 700; } .fl-f .field { min-width: 0; font-weight: 400; -webkit-appearance: auto; }
   .fl-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; margin-top: 28px; }
   .fl-two h2 { font-size: 1.3rem; font-weight: 800; } .fl-two ul { list-style: none; margin: 10px 0 0; padding: 0; }
@@ -39,24 +40,30 @@ const gs = [...new Set(jp.map((a) => a.g))].map((g) => [g, jp.filter((a) => a.g 
   .fl-g { margin: 28px 0 0; font-size: 1.2rem; font-weight: 800; }
   .fl-l { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; } .fl-l li { padding: 8px 0 12px; border-top: 2px solid var(--line); } .fl-l a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; font-size: 1.1rem; }
   .fl-l p { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 8px; margin: 2px 0 0; line-height: 1.6; } .fl-l p b { color: var(--muted); }
-  @media (max-width: 720px) { .fl-f { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; } .fl-f label:first-child { grid-column: 1 / -1; } .fl-two, .fl-l { grid-template-columns: minmax(0, 1fr); } .fl-two section + section { margin-top: 28px; } }
+  @media (max-width: 720px) { .fl-f { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px 12px; gap: 14px 10px; } .fl-f input { padding-inline: 8px 4px; font-size: 16px; } .fl-two, .fl-l { grid-template-columns: minmax(0, 1fr); } .fl-two section + section { margin-top: 28px; } }
 </style>
 <script>
   import { fly, near, wd, shift, type Table, type Flight } from '../lib/flights';
-  import { air } from '../lib/trip';
-  const $ = <T extends HTMLElement>(i: string) => document.getElementById(i) as T, d = $<HTMLInputElement>('fl-d'), t = $<HTMLSelectElement>('fl-t'), j = $<HTMLSelectElement>('fl-j');
+  import { air, airOn } from '../lib/trip';
+  const $ = <T extends HTMLElement>(i: string) => document.getElementById(i) as T, d = $<HTMLInputElement>('fl-d'), rd = $<HTMLInputElement>('fl-r'), t = $<HTMLSelectElement>('fl-t'), j = $<HTMLSelectElement>('fl-j');
   const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const el = (k: string, x = '') => { const n = document.createElement(k); n.textContent = x; return n; };
   fetch('/flights.json').then((r) => r.json()).then((T: Table) => {
     const last = shift(T.d, T.n - 1); d.min = today > T.d ? today : T.d; d.value = shift(today, 1) > last ? last : shift(today, 1);
     const name = (s: HTMLSelectElement) => s.selectedOptions[0].text;
-    function side(a: string, b: string, an: string, bn: string) {
-      const s = el('section'), l = fly(T, a, b, d.value); s.append(el('h2', `${an}飛${bn}，${wd(d.value)}`));
-      if (!l.length) { const z = near(T, a, b, d.value); s.append(el('p', !z.day ? '這條航線沒有直飛。' : d.value > z.last! ? `班表目前只公布到 ${wd(z.last!)}。` : `這天沒有飛，最近有飛的是 ${wd(z.day)}。`)); return s; }
+    function side(a: string, b: string, an: string, bn: string, day: string) {
+      const s = el('section'), l = fly(T, a, b, day); s.append(el('h2', `${an}飛${bn}，${wd(day)}`));
+      if (!l.length) { const z = near(T, a, b, day); s.append(el('p', !z.day ? '這條航線沒有直飛。' : day > z.last! ? `班表目前只公布到 ${wd(z.last!)}。` : `這天沒有飛，最近有飛的是 ${wd(z.day)}。`)); return s; }
       const u = el('ul'); l.forEach((f: Flight) => { const li = el('li'), n = el('div'); n.append(el('b', f.no), el('small', f.air)); li.append(n, el('p', `${f.dep} 飛，${f.next ? '隔天 ' : ''}${f.arr} 到`)); u.append(li); }); s.append(u); return s;
     }
-    const go = () => { if (!d.value) return; $('fl-out').replaceChildren(side(t.value, j.value, name(t), name(j)), side(j.value, t.value, name(j), name(t))); const b = $<HTMLAnchorElement>('fl-buy'), u = air(t.value, j.value); b.hidden = !u; if (u) { b.href = u; b.textContent = `到 Trip.com 看${name(t)}－${name(j)}來回票價`; } };
-    d.onchange = t.onchange = j.onchange = go; go();
+    const md = (x: string) => x.slice(5).split('-').map(Number).join('/');
+    const go = () => {
+      if (!d.value) return; const cap = (x: string) => (x > last ? last : x); rd.min = d.value; if (!rd.value || rd.value < d.value) rd.value = cap(shift(d.value, 4));
+      $('fl-out').replaceChildren(side(t.value, j.value, name(t), name(j), d.value), side(j.value, t.value, name(j), name(t), rd.value));
+      const b = $<HTMLAnchorElement>('fl-buy'), u = air(t.value, j.value), c = $<HTMLAnchorElement>('fl-on'); b.hidden = !u; if (u) b.href = u;
+      c.hidden = false; c.href = airOn(t.value, j.value, d.value, rd.value); c.textContent = `到 Trip.com 看 ${md(d.value)}–${md(rd.value)} 票價`;
+    };
+    d.onchange = rd.onchange = t.onchange = j.onchange = go; go();
     document.querySelectorAll<HTMLElement>('[data-to]').forEach((a) => a.addEventListener('click', () => { j.value = a.dataset.to!; if (!fly(T, t.value, j.value, d.value).length && !near(T, t.value, j.value, d.value).day) t.value = a.dataset.from!; go(); }));
   });
 </script>

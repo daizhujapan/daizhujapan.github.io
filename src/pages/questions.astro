@@ -6,7 +6,7 @@ import { href, articleUrl, watchUrl, sectionId, byLine, questionCount } from '..
 const lines = byLine();
 const waiting = questions.filter((q) => q.status !== '已上片');
 ---
-<Base title="找答案" description={`${questionCount} 個日本旅遊問題，直接給答案：機票、入境卡、免稅、住宿稅、自駕、行程、美食。可以搜尋，也可以跳到影片的那一段。`}>
+<Base image={new URL('/og/questions.jpg', Astro.site).href} imageAlt="日本旅遊問題，直接給答案" title="找答案" description={`${questionCount} 個日本旅遊問題，直接給答案：機票、入境卡、免稅、住宿稅、自駕、行程、美食。可以搜尋，也可以跳到影片的那一段。`}>
   <header class="page-head">
     <h1>找答案</h1>
     <p>{questionCount} 個已經回答的問題。點開先看重點，想看更多再進文章或影片。</p>
