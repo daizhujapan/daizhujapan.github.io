@@ -14,6 +14,7 @@ const [first, ...rest] = articles;
 const popular = [...articles].sort((a, b) => a.pop - b.pop).slice(0, 5);
 // 首頁的 3D 區：d3 是互動模型，v 是影片文章；新做好的加在最前面
 const three = [
+  { n: '淺草寺', p: '拆開雷門、抬頭看提燈底下的龍，再沿參道走到本堂，13 站。', d3: '/3d/sensoji/', v: null, img: '/3d/sensoji/cover.jpg' },
   { n: '伏見稻荷', p: '從 JR 站走到稻荷山頂，兩個折返點在哪裡，千本鳥居先走進去看。', d3: '/3d/fushimi-inari/', v: null, img: '/3d/fushimi-inari/cover.jpg' },
   { n: '奈良東大寺', p: '從南大門走到大佛殿、二月堂，9 站，看門票、時間和縮小過的大佛殿。', d3: '/3d/nara/', v: null, img: '/3d/nara/cover.jpg' },
   { n: '金閣寺', p: '三層樓一層一層看，哪裡貼金、哪裡沒有，順便查門票和時間。', d3: '/3d/kinkaku/', v: null, img: '/3d/kinkaku/cover.jpg' },
@@ -21,7 +22,6 @@ const three = [
   { n: '清水寺', p: '從清水坂走到音羽瀑布，15 站，看哪裡不用買票、哪裡最好拍。', d3: '/3d/kiyomizu/', v: bySlug['kiyomizudera-3d-guide'], img: '/3d/kiyomizu/cover.jpg' },
   { n: '澀谷', p: '從十字路口走到明治神宮，16 個地方，可以自動播放。', d3: '/3d/shibuya/', v: null, img: '/3d/shibuya/cover.jpg' },
   { n: '晴空塔', p: '一層一層拆開看，每家店在哪、門票怎麼買、一天怎麼排。', d3: '/3d/skytree/', v: bySlug['tokyo-skytree'], img: '/3d/skytree/cover.jpg' },
-  { n: '淺草寺', p: '照真實尺寸做的，從雷門走到本堂，出發前先走一遍。', d3: '/3d/sensoji/', v: null, img: '/3d/sensoji/cover.jpg' },
 ];
 const quick = ['narita-or-haneda', 'q248-tax-free-refund', 'japan-hotel-tax', 'drive-in-japan', 'japan-with-parents-and-kids', 'japan-entry-card-q4'].map((s) => bySlug[s]);
 
