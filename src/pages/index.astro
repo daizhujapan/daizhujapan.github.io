@@ -14,6 +14,7 @@ const [first, ...rest] = articles;
 const popular = [...articles].sort((a, b) => a.pop - b.pop).slice(0, 5);
 // 首頁的 3D 區：d3 是互動模型，v 是影片文章；新做好的加在最前面
 const three = [
+  { n: '伏見稻荷', p: '從 JR 站走到稻荷山頂，兩個折返點在哪裡，千本鳥居先走進去看。', d3: '/3d/fushimi-inari/', v: null, img: '/3d/fushimi-inari/cover.jpg' },
   { n: '奈良東大寺', p: '從南大門走到大佛殿、二月堂，9 站，看門票、時間和縮小過的大佛殿。', d3: '/3d/nara/', v: null, img: '/3d/nara/cover.jpg' },
   { n: '金閣寺', p: '三層樓一層一層看，哪裡貼金、哪裡沒有，順便查門票和時間。', d3: '/3d/kinkaku/', v: null, img: '/3d/kinkaku/cover.jpg' },
   { n: '大阪城', p: '天守閣八層樓拆開看，每層有什麼、哪裡不能拍照，還有地底下的石牆。', d3: '/3d/osaka/', v: null, img: '/3d/osaka/cover.jpg' },
