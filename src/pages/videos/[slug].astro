@@ -6,6 +6,7 @@ import Phr from '../../components/Phr.astro';
 import {
   type Article, articles, site, href, thumb, watchUrl, articleUrl, fmtDate, isoDuration, toSeconds, sectionId, lineOf, byLine,
 } from '../../lib/site';
+import uploaded from '../../data/uploaded.json';
 
 export function getStaticPaths() {
   return articles.map((a) => ({ params: { slug: a.slug }, props: { a } }));
@@ -13,6 +14,8 @@ export function getStaticPaths() {
 const { a } = Astro.props as { a: Article };
 
 const abs = (p: string) => new URL(p, Astro.site).href;
+// Google 要求影片日期要有時間和時區；新影片還沒登記時間時，用當天 00:00（台灣時間）
+const upAt = (uploaded as Record<string, string>)[a.youtubeId] ?? `${a.date}T00:00:00+08:00`;
 const pageUrl = abs(articleUrl(a));
 const img = thumb(a.youtubeId);
 const embed = `https://www.youtube.com/embed/${a.youtubeId}`;
@@ -35,7 +38,7 @@ const ld = {
       name: a.title,
       description: a.summary,
       thumbnailUrl: [img, thumb(a.youtubeId, 'mqdefault')],
-      uploadDate: a.date,
+      uploadDate: upAt,
       duration: isoDuration(a.duration),
       embedUrl: embed,
       contentUrl: watchUrl(a.youtubeId),
@@ -55,7 +58,7 @@ const ld = {
       headline: a.title,
       description: a.summary,
       image: [img],
-      datePublished: a.date,
+      datePublished: upAt,
       inLanguage: 'zh-Hant',
       mainEntityOfPage: pageUrl,
       author: { '@type': 'Person', name: '大豆', url: abs(href('/about/')) },
@@ -82,7 +85,7 @@ const ld = {
     <meta property="og:video:type" content="text/html" />
     <meta property="og:video:width" content="1280" />
     <meta property="og:video:height" content="720" />
-    <meta property="video:release_date" content={a.date} />
+    <meta property="video:release_date" content={upAt} />
     <meta property="video:duration" content={String(total)} />
   </Fragment>
 
