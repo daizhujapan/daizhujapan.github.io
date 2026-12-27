@@ -14,6 +14,7 @@ const [first, ...rest] = articles;
 const popular = [...articles].sort((a, b) => a.pop - b.pop).slice(0, 5);
 // 首頁的 3D 區：d3 是互動模型，v 是影片文章；新做好的加在最前面
 const three = [
+  { n: '金閣寺', p: '三層樓一層一層看，哪裡貼金、哪裡沒有，順便查門票和時間。', d3: '/3d/kinkaku/', v: null, img: '/3d/kinkaku/cover.jpg' },
   { n: '大阪城', p: '天守閣八層樓拆開看，每層有什麼、哪裡不能拍照，還有地底下的石牆。', d3: '/3d/osaka/', v: null, img: '/3d/osaka/cover.jpg' },
   { n: '清水寺', p: '從清水坂走到音羽瀑布，15 站，看哪裡不用買票、哪裡最好拍。', d3: '/3d/kiyomizu/', v: bySlug['kiyomizudera-3d-guide'], img: '/3d/kiyomizu/cover.jpg' },
   { n: '澀谷', p: '從十字路口走到明治神宮，16 個地方，可以自動播放。', d3: '/3d/shibuya/', v: null, img: '/3d/shibuya/cover.jpg' },
