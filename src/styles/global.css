@@ -437,3 +437,23 @@ button, input, select { font: inherit; color: inherit; }
   .links a, .links .mail { grid-template-columns: 6em 1fr; }
   .foot .foot-lines { grid-template-columns: 1fr; }
 }
+
+/* 影片還沒公開的封面、短片 */
+[hidden] { display: none !important; }
+.soon { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px; background: var(--sign); color: var(--ink); text-align: center; line-height: 1.35; }
+.soon b { font-family: var(--head); font-size: 1.5rem; font-weight: 800; }
+.soon small { font-size: 1rem; font-weight: 600; }
+.lite .soon b { font-size: clamp(1.7rem, 7vw, 2.8rem); }
+.lite[disabled] { cursor: default; }
+.jumps { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.clips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 24px 18px; }
+.clips a { display: block; text-decoration: none; }
+.clips span { display: block; position: relative; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: var(--line-2); }
+.clips img { width: 100%; height: 100%; object-fit: cover; }
+.clips .w { background: var(--ink); }
+.clips .w img { object-fit: contain; }
+.clips i { position: absolute; right: 6px; bottom: 6px; padding: 4px 6px; border-radius: 5px; background: rgba(20, 34, 63, .9); color: #fff; font-style: normal; font-size: .9rem; line-height: 1; }
+.clips b { display: block; margin-top: 8px; line-height: 1.5; font-weight: 700; }
+.clips a:hover b { text-decoration: underline; text-underline-offset: .25em; }
+@media (max-width: 900px) { .clips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .vcard .soon { padding: 4px; } .vcard .soon b { font-size: 1.02rem; } .vcard .soon small { font-size: .94rem; } .vcard .soon ~ .dur { display: none; } }
