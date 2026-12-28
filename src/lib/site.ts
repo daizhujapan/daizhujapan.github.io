@@ -3,6 +3,12 @@ import site from '../data/site.json';
 
 export type Article = (typeof articles)[number];
 
+/** soon：影片還沒公開，文字先上線（值是文字上線時間）。影片公開後把 soon 拿掉 */
+export const isSoon = (a: Article) => !!(a as any).soon;
+export const soonText = (a: Article) => { const [, m, d] = a.date.split('-').map(Number); return `影片 ${m}/${d} 上線`; };
+export const live = articles.filter((a) => !isSoon(a));
+export const soon = articles.filter(isSoon).reverse();
+
 /** 站內路徑前綴（GitHub Pages 子路徑時會是 /repo） */
 export const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 export const href = (p: string) => `${BASE}${p}`;
