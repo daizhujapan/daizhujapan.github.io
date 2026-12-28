@@ -2,6 +2,7 @@
 import '../styles/fonts.css';
 import '../styles/global.css';
 import Ask from '../components/Ask.astro';
+import FloatLine from '../components/FloatLine.astro';
 import { articles, site, href, thumb, jsonLd, LINES } from '../lib/site';
 
 interface Props {
@@ -111,5 +112,6 @@ const isActive = (p: string) => here === href(p) || here.startsWith(href(p));
         <p class="foot-copy">© {new Date().getFullYear()} {site.name}。價格和規定會變，出發前請以官方公告為準。圖片出處標示在各頁面。</p>
       </div>
     </footer>
+    {!isActive('/contact/') && <FloatLine />}
   </body>
 </html>
