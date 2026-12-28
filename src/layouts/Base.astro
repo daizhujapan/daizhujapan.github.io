@@ -3,7 +3,7 @@ import '../styles/fonts.css';
 import '../styles/global.css';
 import Ask from '../components/Ask.astro';
 import FloatLine from '../components/FloatLine.astro';
-import { articles, site, href, thumb, jsonLd, LINES } from '../lib/site';
+import { live, site, href, thumb, jsonLd, LINES } from '../lib/site';
 
 interface Props {
   title?: string;
@@ -17,7 +17,7 @@ interface Props {
   /** 首頁用：<title> 直接用這個字串 */
   fullTitle?: string;
 }
-const latest = articles[0];
+const latest = live[0];
 const { title, description = site.tagline, image = thumb(latest.youtubeId), imageAlt = latest.title, ogType = 'website', ld, fullTitle } = Astro.props;
 const pageTitle = fullTitle ?? (title ? `${title}｜${site.name}` : site.name);
 
@@ -113,5 +113,20 @@ const isActive = (p: string) => here === href(p) || here.startsWith(href(p));
       </div>
     </footer>
     {!isActive('/contact/') && <FloatLine />}
+    <script>
+      // 影片到了公開日，封面抓得到就換成可以看的影片
+      document.querySelectorAll<HTMLElement>('.soon[data-yt]').forEach((el) => {
+        if (Date.now() < Date.parse(`${el.dataset.date}T00:00:00+08:00`)) return;
+        const im = new Image(); im.alt = '';
+        im.onload = () => {
+          if (im.naturalWidth < 200) return;
+          const post = el.closest('.post');
+          el.replaceWith(im);
+          post?.querySelectorAll<HTMLElement>('[data-live]').forEach((x) => { x.hidden = false; });
+          post?.querySelector<HTMLButtonElement>('[data-lite]')?.removeAttribute('disabled');
+        };
+        im.src = `https://i.ytimg.com/vi/${el.dataset.yt}/mqdefault.jpg`;
+      });
+    </script>
   </body>
 </html>
