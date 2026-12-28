@@ -4,7 +4,7 @@ import VideoCard from '../../components/VideoCard.astro';
 import Text from '../../components/Text.astro';
 import Phr from '../../components/Phr.astro';
 import {
-  type Article, articles, site, href, thumb, watchUrl, articleUrl, fmtDate, isoDuration, toSeconds, sectionId, lineOf, byLine,
+  type Article, articles, site, href, thumb, watchUrl, articleUrl, fmtDate, isoDuration, toSeconds, sectionId, lineOf, byLine, isSoon, soonText,
 } from '../../lib/site';
 import uploaded from '../../data/uploaded.json';
 
@@ -15,9 +15,10 @@ const { a } = Astro.props as { a: Article };
 
 const abs = (p: string) => new URL(p, Astro.site).href;
 // Google 要求影片日期要有時間和時區；新影片還沒登記時間時，用當天 00:00（台灣時間）
-const upAt = (uploaded as Record<string, string>)[a.youtubeId] ?? `${a.date}T00:00:00+08:00`;
+const soon = isSoon(a);
+const upAt = soon ? (a as any).soon : (uploaded as Record<string, string>)[a.youtubeId] ?? `${a.date}T00:00:00+08:00`;
 const pageUrl = abs(articleUrl(a));
-const img = thumb(a.youtubeId);
+const img = soon ? abs(href((a as any).d3 ? `${(a as any).d3}cover.jpg` : '/og/videos.jpg')) : thumb(a.youtubeId);
 const embed = `https://www.youtube.com/embed/${a.youtubeId}`;
 const total = toSeconds(a.duration);
 
@@ -32,7 +33,7 @@ const org = { '@type': 'Organization', name: site.name, url: abs(href('/')), log
 const ld = {
   '@context': 'https://schema.org',
   '@graph': [
-    {
+    !soon && {
       '@type': 'VideoObject',
       '@id': `${pageUrl}#video`,
       name: a.title,
@@ -65,7 +66,7 @@ const ld = {
       publisher: org,
       articleSection: a.category,
       wordCount: total_chars,
-      video: { '@id': `${pageUrl}#video` },
+      ...(soon ? {} : { video: { '@id': `${pageUrl}#video` } }),
     },
     {
       '@type': 'BreadcrumbList',
@@ -75,11 +76,11 @@ const ld = {
         { '@type': 'ListItem', position: 3, name: a.title, item: pageUrl },
       ],
     },
-  ],
+  ].filter(Boolean),
 };
 ---
-<Base title={a.title} description={a.summary} image={img} imageAlt={a.title} ogType="video.other" ld={ld}>
-  <Fragment slot="head">
+<Base title={a.title} description={a.summary} image={img} imageAlt={a.title} ogType={soon ? 'article' : 'video.other'} ld={ld}>
+  <Fragment slot="head">{!soon && <>
     <meta property="og:video" content={embed} />
     <meta property="og:video:secure_url" content={embed} />
     <meta property="og:video:type" content="text/html" />
@@ -87,27 +88,27 @@ const ld = {
     <meta property="og:video:height" content="720" />
     <meta property="video:release_date" content={upAt} />
     <meta property="video:duration" content={String(total)} />
-  </Fragment>
+  </>}</Fragment>
 
   <article class="post" style={`--c:${line.c}`}>
     <header class="post-head">
       <a class="post-line" href={`${href('/videos/')}#${a.category}`}><span class="code">{a.code}</span>{a.category}</a>
       <h1><Phr t={a.title} /></h1>
-      <p class="post-meta"><span><time datetime={a.date}>{fmtDate(a.date)}</time> 上片</span><span>{a.checked}查證</span><span>{a.area}</span></p>
+      <p class="post-meta"><span><time datetime={a.date}>{fmtDate(a.date)}</time> {soon ? '影片上線' : '上片'}</span><span>{a.checked}查證</span><span>{a.area}</span></p>
     </header>
 
     <div class="first" id="first">
     <div class="answer">
       <h2>先看答案</h2>
       <p>{a.summary}</p>
-      <p class="pick"><a class="btn btn-ink" id="go-play" href="#player">看影片（{a.duration}）</a><a class="btn btn-line" href="#text">看文字（約 {readMin} 分鐘）</a>{(a as any).d3 && <a class="btn btn-line" href={href((a as any).d3)}>打開 3D 模型</a>}</p>
+      <p class="pick"><a class="btn btn-ink" id="go-play" href="#player" data-live hidden={soon}>看影片（{a.duration}）</a><a class:list={['btn', soon ? 'btn-ink' : 'btn-line']} href="#text">看文字（約 {readMin} 分鐘）</a>{(a as any).d3 && <a class="btn btn-line" href={href((a as any).d3)}>打開 3D 模型</a>}</p>
     </div>
 
     <div class="watch">
       <div class="player" id="player" data-id={a.youtubeId}>
-        <button type="button" class="lite" aria-label={`播放影片：${a.title}`}>
-          <img src={img} width="1280" height="720" alt="" fetchpriority="high" decoding="async" />
-          <span class="play" aria-hidden="true"></span>
+        <button type="button" class="lite" aria-label={`播放影片：${a.title}`} disabled={soon} data-lite>
+          {soon ? <span class="soon" data-yt={a.youtubeId} data-date={a.date}><b>{soonText(a)}</b><small>下面先看文字</small></span> : <img src={img} width="1280" height="720" alt="" fetchpriority="high" decoding="async" />}
+          <span class="play" aria-hidden="true" data-live hidden={soon}></span>
         </button>
       </div>
     </div>
@@ -125,7 +126,7 @@ const ld = {
           <section aria-labelledby={sectionId(i)}>
             <h2 id={sectionId(i)}><Phr t={s.h} /></h2>
             <Text p={s.p} />
-            {s.t && <button type="button" class="jump" data-s={s.s}>從影片 {s.t} 開始看這一段</button>}
+            {s.t && <button type="button" class="jump" data-s={s.s} data-live hidden={soon}>從影片 {s.t} 開始看這一段</button>}
           </section>
         ))}
 
