@@ -1,0 +1,30 @@
+---
+/** 右下角一直看得到的 LINE 按鈕；看到「問大豆」區塊或頁尾時收起來，打字時也收起來 */
+import { site } from '../lib/site';
+const line = site.links.line;
+---
+{line && <a class="fl" href={line} target="_blank" rel="noopener" aria-label="加大豆的 LINE 問問題">
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3.5c5 0 9 3.2 9 7.3s-4 7.3-9 7.3c-.7 0-1.4-.1-2-.2L5.5 20.6l.9-3.9C4.3 15.4 3 13.2 3 10.8 3 6.7 7 3.5 12 3.500Z"/><path d="M8.5 10.800h.01M12 10.800h.01M15.5 10.800h.01"/></svg>
+  <span>LINE<i> 問大豆</i></span>
+</a>}
+<script>
+  const b = document.querySelector<HTMLElement>('.fl');
+  if (b) {
+    const seen = new Set<Element>();
+    const io = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))); b.classList.toggle('off', seen.size > 0); });
+    document.querySelectorAll('.talk, .site-footer').forEach((e) => io.observe(e));
+    const typing = (t: EventTarget | null) => t instanceof HTMLElement && t.matches('input:not([type=date]):not([type=time]):not([type=checkbox]), textarea');
+    addEventListener('focusin', (e) => b.classList.toggle('typing', typing(e.target)));
+    addEventListener('focusout', () => b.classList.remove('typing'));
+  }
+</script>
+<style is:global>
+  .fl { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 39; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px 0 14px; border: 3px solid var(--ink); border-radius: 28px; background: #06c755; color: var(--ink); font-weight: 800; text-decoration: none; white-space: nowrap; box-shadow: 0 4px 0 rgba(20, 34, 63, .22); transition: transform .2s, opacity .2s, visibility .2s; }
+  body:has(.wb:not([hidden])) .fl { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.wb:not([hidden])) .fl i { display: none; }
+  .fl i { font-style: normal; }
+  .fl.off, .fl.typing { visibility: hidden; opacity: 0; transform: translateY(12px); }
+  .fl:focus-visible { outline: 3px solid #1c62c4; outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .fl { transition: none; } }
+  @media print { .fl { display: none; } }
+</style>
