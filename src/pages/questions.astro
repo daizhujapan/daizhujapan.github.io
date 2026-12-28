@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Text from '../components/Text.astro';
 import questions from '../data/questions.json';
-import { href, articleUrl, watchUrl, sectionId, byLine, questionCount } from '../lib/site';
+import { href, articleUrl, watchUrl, sectionId, byLine, questionCount, isSoon } from '../lib/site';
 const lines = byLine();
 const waiting = questions.filter((q) => q.status !== '已上片');
 ---
@@ -31,7 +31,7 @@ const waiting = questions.filter((q) => q.status !== '已上片');
             <details data-text={`${s.h} ${a.short}`.toLowerCase()}>
               <summary>{s.h}</summary>
               <div class="qa-a"><Text p={s.p} short /></div>
-              <p class="qa-more"><a href={`${articleUrl(a)}#${sectionId(i)}`}>看完整回答</a>{s.t && <a href={watchUrl(a.youtubeId, s.s)} rel="noopener">從影片 {s.t} 開始看</a>}</p>
+              <p class="qa-more"><a href={`${articleUrl(a)}#${sectionId(i)}`}>看完整回答</a>{s.t && !isSoon(a) && <a href={watchUrl(a.youtubeId, s.s)} rel="noopener">從影片 {s.t} 開始看</a>}</p>
             </details>
           ))}
         </div>
