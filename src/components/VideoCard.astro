@@ -12,7 +12,7 @@ const l = lineOf(a);
     <span class="dur" aria-label={`片長 ${a.duration}`}>{a.duration}</span>
   </span>
   <span class="vcard-body">
-    <span class="vcard-meta"><span class="code">{a.code}</span>{a.category}<time datetime={a.date}>{fmtDate(a.date)}</time></span>
+    <span class="vcard-meta"><span class="code">{a.code}</span>{a.category}{!isSoon(a) && <time datetime={a.date}>{fmtDate(a.date)}</time>}</span>
     <H class="vcard-title">{a.title}</H>
     {big && <span class="vcard-sum">{a.summary}</span>}
   </span>
