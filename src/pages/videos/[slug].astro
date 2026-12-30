@@ -94,7 +94,7 @@ const ld = {
     <header class="post-head">
       <a class="post-line" href={`${href('/videos/')}#${a.category}`}><span class="code">{a.code}</span>{a.category}</a>
       <h1><Phr t={a.title} /></h1>
-      <p class="post-meta"><span><time datetime={a.date}>{fmtDate(a.date)}</time> {soon ? '影片上線' : '上片'}</span><span>{a.checked}查證</span><span>{a.area}</span></p>
+      <p class="post-meta"><span>{soon ? '影片準備中' : <><time datetime={a.date}>{fmtDate(a.date)}</time> 上片</>}</span><span>{a.checked}查證</span><span>{a.area}</span></p>
     </header>
 
     <div class="first" id="first">

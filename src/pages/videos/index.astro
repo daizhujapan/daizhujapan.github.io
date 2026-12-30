@@ -19,7 +19,7 @@ const lines = byLine();
   <div class="grid" id="vgrid">{live.map((a, i) => <VideoCard a={a} h="h2" eager={i < 3} />)}</div>
 
   {soon.length > 0 && <section class="sec" id="soon" aria-labelledby="soon-t">
-    <div class="sec-head"><h2 id="soon-t">影片還沒上線，先看文字</h2><p>照影片上線的日期排。</p></div>
+    <div class="sec-head"><h2 id="soon-t">影片還沒上線，先看文字</h2><p>影片準備好，會直接放上來。</p></div>
     <div class="grid">{soon.map((a) => <VideoCard a={a} />)}</div>
   </section>}
 
