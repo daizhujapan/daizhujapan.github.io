@@ -1,17 +1,13 @@
 ---
-import { hotels } from '../lib/hotels';
 import Base from '../layouts/Base.astro';
 import VideoCard from '../components/VideoCard.astro';
-import Doodle from '../components/Doodle.astro';
 import LineRow from '../components/LineRow.astro';
-import spots from '../data/spots.json';
-import tokyo from '../data/tokyo100.json';
 import { articles, live, soon, isSoon, site, href, articleUrl, byLine, bySlug, questionCount, lineOf, thumb } from '../lib/site';
-import { regions, japan, icons, total } from '../lib/mapdata';
+import { regions, japan, total } from '../lib/mapdata';
 
 const lines = byLine();
-const [first, ...rest] = live;
-const popular = [...live].sort((a, b) => a.pop - b.pop).slice(0, 5);
+const recent = live.slice(0, 4);
+const popular = [...live].sort((a, b) => a.pop - b.pop).slice(0, 4);
 // 首頁的 3D 區：d3 是互動模型，v 是影片文章；新做好的加在最前面
 const three = [
   { n: '淺草寺', p: '拆開雷門、抬頭看提燈底下的龍，再沿參道走到本堂，13 站。', d3: '/3d/sensoji/', v: null, img: '/3d/sensoji/cover.jpg' },
@@ -23,7 +19,19 @@ const three = [
   { n: '澀谷', p: '從十字路口走到明治神宮，16 個地方，可以自動播放。', d3: '/3d/shibuya/', v: null, img: '/3d/shibuya/cover.jpg' },
   { n: '晴空塔', p: '一層一層拆開看，每家店在哪、門票怎麼買、一天怎麼排。', d3: '/3d/skytree/', v: bySlug['tokyo-skytree'], img: '/3d/skytree/cover.jpg' },
 ];
-const quick = ['narita-or-haneda', 'q248-tax-free-refund', 'japan-hotel-tax', 'drive-in-japan', 'japan-with-parents-and-kids', 'japan-entry-card-q4'].map((s) => bySlug[s]);
+const quick = ['narita-or-haneda', 'q248-tax-free-refund', 'japan-with-parents-and-kids'].map((s) => bySlug[s]);
+
+// 地名牌子的位置（地圖寬高的百分比）
+const tags: Record<string, [number, number]> = { hokkaido: [83, 24], tohoku: [87, 39], chubu: [34, 48], kanto: [84, 56], tokyo: [79, 70], kansai: [56, 82], chushikoku: [19, 65], kyushu: [34, 91], okinawa: [17, 25] };
+const seasons = [
+  { t: '春天看櫻花', p: '/sakura/', m: 861, alt: '千鳥淵的櫻花' },
+  { t: '夏天去看海', p: '/map/okinawa/', m: 764, alt: '石垣島川平灣' },
+  { t: '秋天追紅葉', p: '/map/kansai/', m: 303, alt: '紅葉時的清水寺' },
+  { t: '冬天賞雪燈', p: '/map/hokkaido/', m: 711, alt: '小樽運河雪燈之路' },
+];
+/** 地圖上的手繪線條：富士山、鳥居、雪花、城、溫泉、海浪 */
+const DRAW = `<g transform="translate(352 448) scale(1)" fill="none" stroke="#22385c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M0 58 C14 44 24 18 31 6 L43 6 C50 20 62 45 78 58 Z" fill="#f6f1e6"/><path d="M19 32 L27 26 L33 34 L39 27 L46 34 L54 29"/></g><g transform="translate(276 556) scale(0.86)" fill="none" stroke="#22385c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6 C20 12 48 12 66 6" stroke="#b8402e" stroke-width="7"/><path d="M8 24 H60" stroke="#b8402e" stroke-width="5"/><path d="M17 12 L14 62 M51 12 L54 62" stroke="#b8402e" stroke-width="6"/></g><g transform="translate(588 82) scale(0.9)" fill="none" stroke="#22385c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M26 0 V52 M3.500 13 L48.500 39 M3.500 39 L48.500 13 M19 5 L26 12 L33 5 M19 47 L26 40 L33 47"/></g><g transform="translate(512 300) scale(0.8)" fill="none" stroke="#22385c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 62 L14 44 H54 L58 62 Z M6 44 C16 42 20 36 21 30 H47 C48 36 52 42 62 44 Z M15 30 C23 27 26 20 27 14 H41 C42 20 45 27 53 30 Z M30 14 L34 5 L38 14" fill="#f6f1e6"/></g><g transform="translate(92 662) scale(0.8)" fill="none" stroke="#22385c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 34 C6 58 58 58 58 34" /><path d="M20 38 C12 28 28 22 20 10 M33 38 C25 28 41 20 33 4 M46 38 C38 28 54 22 46 10"/></g><g transform="translate(168 108) scale(0.8)" fill="none" stroke="#22385c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M0 20 C8 4 20 4 24 16 C30 4 42 4 46 16 C52 4 64 4 70 20 M8 38 C16 26 26 26 30 36 C36 26 48 26 52 36"/></g>`;
+const day = [['09:00', '淺草寺'], ['11:30', '晴空塔'], ['15:00', '上野公園'], ['17:30', '澀谷十字路口']];
 
 const origin = new URL(href('/'), Astro.site).href;
 const ld = {
@@ -43,28 +51,52 @@ const ld = {
 };
 ---
 <Base image={new URL('/og/home.jpg', Astro.site).href} imageAlt="去日本前，先問大豆" fullTitle={`${site.name}｜去日本前的問題，影片和文字都有答案`} description={`機票、入境、住宿稅、自駕、行程、美食：${articles.length} 支影片全部寫成文字，${questionCount} 個日本旅遊問題直接給答案，每篇附資料來源。`} ld={ld}>
-  <section slot="hero" class="hero" aria-labelledby="hero-title">
+  <Fragment slot="hero">
+  <section class="hero" aria-labelledby="hero-title">
     <div class="wrap hero-in">
       <div>
-        <h1 id="hero-title">去日本前，<br />先問大豆</h1>
-        <p class="hero-p">{articles.length} 支影片都寫成了文字，{questionCount} 個問題直接給答案。想看影片或想看字，都可以。</p>
+        <h1 id="hero-title">下一趟日本，<br />從哪裡開始？</h1>
+        <p class="hero-p">點地圖上的地方，看景點、住宿和怎麼走。{total} 個景點都查好了。</p>
         <form class="ask" action={href('/questions/')} role="search">
           <label class="sr" for="ask-q">輸入想問的日本問題</label>
-          <input id="ask-q" name="q" type="search" placeholder="例如：退稅、住宿稅、羽田" autocomplete="off" />
+          <input id="ask-q" name="q" type="search" placeholder="例如：退稅、羽田" autocomplete="off" />
           <button type="submit">找答案</button>
         </form>
         <ul class="quick" aria-label="常查的題目">
           {quick.map((a) => <li><a href={articleUrl(a)}>{a.short}</a></li>)}
         </ul>
       </div>
-      <a class="hero-new" href={articleUrl(first)}>
-        <img src={thumb(first.youtubeId)} width="1280" height="720" alt="" fetchpriority="high" decoding="async" />
-        <span class="hero-new-b"><b>最新一集</b><span>{first.title}</span></span>
-      </a>
+      <nav class="jp" aria-label="日本地圖">
+        <svg viewBox={`0 0 ${japan.w} ${japan.h}`} aria-hidden="true">
+          <g transform="translate(3.5 3)">{regions.map((r) => <path d={japan.shapes[r.id]} fill={r.id === 'tokyo' ? '#b8402e' : r.color} />)}</g>
+          <g fill="none" stroke="#22385c" stroke-width="2.2" stroke-linejoin="round">{regions.map((r) => <path d={japan.shapes[r.id]} />)}</g>
+          <Fragment set:html={DRAW} />
+        </svg>
+        {regions.map((r) => <a href={href(`/map/${r.id}/`)} style={`left:${tags[r.id][0]}%;top:${tags[r.id][1]}%`}>{r.name}</a>)}
+      </nav>
     </div>
   </section>
 
-  <section class="sec" aria-labelledby="sec-3d">
+  <ul class="season" aria-label="依季節找地方">
+    {seasons.map((s) => <li><a href={href(s.p)}><img src={href(`/photos/${s.m}.webp`)} width="640" height="512" loading="lazy" decoding="async" alt={s.alt} /><b>{s.t}</b></a></li>)}
+  </ul>
+
+  <section class="band" aria-labelledby="sec-plan">
+    <div class="wrap">
+      <div>
+        <h2 id="sec-plan">挑好景點，<br />一鍵排好每一天</h2>
+        <p>照位置、公休日和日落時間排順序，飯店和航班也放進去。</p>
+        <a class="btn btn-red" href={href('/plan/')}>開始排行程</a>
+      </div>
+      <div class="band-day">
+        <div>第 1 天　東京<small>畫面示意</small></div>
+        <ol>{day.map(([t, n]) => <li><time>{t}</time>{n}</li>)}</ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-3d" aria-labelledby="sec-3d">
+    <div class="wrap">
     <div class="sec-head"><h2 id="sec-3d">出發前，先用 3D 走一遍</h2><p>3D 模型可以轉、可以放大，也有做成影片的。檔案比較大，用手機看建議連 Wi-Fi。</p></div>
     <ul class="d3s">
       {three.map((t) => (
@@ -79,21 +111,18 @@ const ld = {
         </li>
       ))}
     </ul>
+    </div>
+  </section>
+  </Fragment>
+
+  <section class="sec home-pop" aria-labelledby="sec-pop">
+    <div class="sec-head"><h2 id="sec-pop">大家最常看的答案</h2><a class="more" href={href('/questions/')}>{questionCount} 個問題都有答案</a></div>
+    <div class="grid grid-4">{popular.map((a) => <VideoCard a={a} />)}</div>
   </section>
 
-  <section class="sec two" aria-label="最新和最多人看">
-    <div>
-      <div class="sec-head"><h2>最近更新的影片</h2><a class="more" href={href('/videos/')}>看全部影片</a></div>
-      <div class="grid grid-2">{rest.slice(0, 4).map((a) => <VideoCard a={a} />)}</div>
-    </div>
-    <div>
-      <div class="sec-head"><h2>最多人看的影片</h2></div>
-      <ol class="top">
-        {popular.map((a) => (
-          <li style={`--c:${lineOf(a).c}`}><a href={articleUrl(a)}><img src={thumb(a.youtubeId, 'mqdefault')} width="320" height="180" loading="lazy" alt="" /><span><span class="code">{a.code}</span><b>{a.title}</b></span></a></li>
-        ))}
-      </ol>
-    </div>
+  <section class="sec home-pop" aria-labelledby="sec-new">
+    <div class="sec-head"><h2 id="sec-new">最近更新的影片</h2><a class="more" href={href('/videos/')}>看全部影片</a></div>
+    <div class="grid grid-4">{recent.map((a) => <VideoCard a={a} />)}</div>
   </section>
 
   {soon.length > 0 && <section class="sec" aria-labelledby="sec-soon">
@@ -106,19 +135,8 @@ const ld = {
     <div class="lines">{lines.map((l) => <LineRow line={l} />)}</div>
   </section>
 
-  <section class="sec tools" aria-label="排行程的工具">
-    <a class="tool tool-map" href={href('/map/')}>
-      <svg viewBox={`0 0 ${japan.w} ${japan.h}`} aria-hidden="true">
-        {regions.map((r) => <path d={japan.shapes[r.id]} fill={r.color} />)}
-        {([['hokkaido', 612, 108, 130], ['tohoku', 506, 308, 110], ['chubu', 382, 480, 110], ['kansai', 300, 584, 96], ['kyushu', 112, 690, 110], ['okinawa', 130, 104, 110]] as const).map(([id, x, y, w]) => <svg x={x - w / 2} y={y - w / 2} width={w} height={w} viewBox="-3 -3 106 106" set:html={icons[id === 'hokkaido' ? 'snowman' : regions.find((r) => r.id === id)!.icon]} />)}
-      </svg>
-      <span><b>手繪日本地圖</b>先點大分區，再點小分區，{total} 個景點都在上面。</span>
-    </a>
-    <a class="tool" href={href('/tokyo/')}><Doodle n="tower" s={60} /><span><b>東京與近郊 {tokyo.length} 個景點</b>門票、營業時間、停車、團體價放在一張地圖上，可以篩選。</span></a>
-<a class="tool" href={href('/plan/')}><Doodle n="train" s={60} /><span><b>一鍵排行程</b>把想去的景點收起來，照位置、公休日和日落時間排好每一天。</span></a>
-    <a class="tool" href={href('/sakura/')}><Doodle n="sakura" s={60} /><span><b>2027 櫻花</b>填你出發的日期，就告訴你那幾天去哪個城市看。</span></a>
-    <a class="tool" href={href('/hotels/')}><Doodle n="onsen" s={60} /><span><b>找飯店</b>全日本 {hotels.length.toLocaleString('en-US')} 間飯店和溫泉旅館，查地址、電話、停車場，還有官網或 Jalan 頁。</span></a>
-  </section>
+  <p class="home-credit">照片來自 Wikimedia Commons，有裁切：千鳥淵 Tyoron2（公有領域）；川平灣 663highland（CC BY 2.5）；清水寺 Martin Falbisoner（CC BY-SA 4.0）；小樽 欅（CC BY-SA 3.0）。</p>
+
   <script>
     // 手機：路線先收起來，點一下展開那一條
     const mq = matchMedia('(max-width: 900px)');

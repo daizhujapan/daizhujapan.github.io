@@ -114,15 +114,15 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   .pl-si { margin: 6px 0 0; line-height: 1.6; } .pl-si a, .pl-stay .pl-act a, .pl-beds a { display: inline-flex; align-items: center; min-height: 44px; }
   .pl-stay .pl-act { margin-top: 12px; }
   .pl-beds { margin: 20px 0 0; padding: 14px 18px; border: 2.5px solid var(--ink); border-radius: 14px; } .pl-beds h3 { margin: 0 0 4px; font-size: 1.14rem; font-weight: 800; } .pl-beds ul { list-style: none; margin: 0; padding: 0; } .pl-beds li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
-  .pl-redo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 16px; padding: 10px 16px; background: #ffcd2e; border-radius: 12px; font-weight: 700; } .pl-redo[hidden] { display: none; }
-  .pl-ed .pl-again { background: #ffcd2e; border-color: #14223f; font-weight: 700; }
-  .pl-near summary { display: inline-flex; align-items: center; min-height: 44px; color: #1c62c4; font-weight: 700; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: .2em; } .pl-near summary::-webkit-details-marker { display: none; }
+  .pl-redo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 0 0 16px; padding: 10px 16px; background: #e6cb8f; border-radius: 12px; font-weight: 700; } .pl-redo[hidden] { display: none; }
+  .pl-ed .pl-again { background: #e6cb8f; border-color: #22385c; font-weight: 700; }
+  .pl-near summary { display: inline-flex; align-items: center; min-height: 44px; color: #2c5a91; font-weight: 700; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: .2em; } .pl-near summary::-webkit-details-marker { display: none; }
   .pl-add { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; } .pl-add button { min-height: 44px; padding: 4px 12px; border: 2px solid var(--line); border-radius: 10px; background: #fff; text-align: left; cursor: pointer; } .pl-add button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
   .pl-free { margin: 6px 0 0 27px; padding: 10px 14px; background: var(--mist); border-radius: 12px; } .pl-free p { margin: 0 0 8px; } .pl-chips li.auto { border-style: dashed; }
   .pl-hl { list-style: none; margin: 4px 0 8px; padding: 0; } .pl-hl li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--line); } .pl-hl li > div { flex: 1 1 180px; min-width: 0; line-height: 1.5; } .pl-hl li b { display: block; overflow-wrap: anywhere; } .pl-hl li span { color: var(--muted); } .pl-hl li i { font-style: normal; color: #b3261e; }
   .pl-hl button, .pl-hl select, .pl-hs button { flex: none; min-height: 44px; padding: 4px 14px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-weight: 700; cursor: pointer; } .pl-hl select { max-width: 100%; } .pl-hl button[aria-pressed='true'], .pl-hs button[aria-pressed='true'] { background: var(--ink); color: #fff; }
   .pl-hs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; } .pl-hs button { border-color: var(--line); } .pl-hs button[aria-pressed='true'] { border-color: var(--ink); }
-  .pl-hp { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 8px 0 0; padding: 10px 14px; border-left: 5px solid var(--sign); background: #fff6d9; line-height: 1.5; }
+  .pl-hp { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 8px 0 0; padding: 10px 14px; border-left: 5px solid var(--sign); background: #f7efdc; line-height: 1.5; }
   .pl-sw { display: inline-flex; align-items: center; gap: 12px; min-height: 48px; margin: 0 0 14px; font-weight: 700; cursor: pointer; } .pl-sw input { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 56px; height: 32px; margin: 0; border-radius: 16px; background: #a9b4c6; cursor: pointer; transition: background .15s; } .pl-sw input::before { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; } .pl-sw input:checked { background: #0a7a5c; } .pl-sw input:checked::before { transform: translateX(24px); }
   .pl-ph { width: 100%; max-width: 420px; aspect-ratio: 3 / 2; object-fit: cover; margin: 8px 0; border-radius: 12px; }
   .pl-cost { margin: 20px 0 0; padding: 18px; border: 2.5px solid var(--ink); border-radius: 14px; } .pl-ct { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; } .pl-cost h3 { font-size: 1.24rem; font-weight: 800; } #pl-csum { margin: 0; line-height: 1.5; } #pl-csum b { font-size: 1.5rem; }
@@ -142,7 +142,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   .pl-map { height: 380px; border: 3px solid var(--ink); border-radius: 16px; overflow: hidden; z-index: 0; font-family: var(--sans); }
   .pl-map .leaflet-tile-pane { opacity: .7; } .pl-map .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
   .pl-pin { display: grid; place-items: center; width: 30px; height: 30px; border: 2.5px solid #fff; border-radius: 50%; background: var(--d); color: #fff; font: 800 15px/1 var(--sans); box-shadow: 0 1px 4px rgba(0, 0, 0, .4); }
-  .pl-hm { width: 36px; height: 36px; border-radius: 10px; background: #14223f; font-size: 16px; }
+  .pl-hm { width: 36px; height: 36px; border-radius: 10px; background: #22385c; font-size: 16px; }
   .pl-day { margin-top: 36px; }
   .pl-day > h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-bottom: 10px; border-bottom: 4px solid var(--d); font-size: 1.3rem; font-family: var(--head); font-weight: 800; }
   .pl-day > h3 small { font: 400 1rem/1.5 var(--sans); color: var(--muted); }
@@ -160,7 +160,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   .pl-ed { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
   .pl-ed button, .pl-ed select { min-width: 44px; min-height: 44px; padding: 0 10px; border: 2px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; }
   .pl-ed button:disabled { opacity: .35; cursor: default; }
-  .pl-dt summary { display: inline-flex; align-items: center; min-height: 44px; color: #1c62c4; font-weight: 500; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: .2em; } .pl-dt summary::-webkit-details-marker { display: none; }
+  .pl-dt summary { display: inline-flex; align-items: center; min-height: 44px; color: #2c5a91; font-weight: 500; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: .2em; } .pl-dt summary::-webkit-details-marker { display: none; }
   .pl-dt .pl-ed { margin: 0 0 8px; }
   .pl-note { margin-top: 36px; }
   @media (max-width: 900px) {
@@ -184,7 +184,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   import { toPdf, type Row, type Sheet } from '../lib/pdf';
   import { fly, near, shift, wd, say as fsay, TW, type Table } from '../lib/flights';
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const W = '一二三四五六日', C = ['#c8321f', '#1c62c4', '#0a7a5c', '#a85d00', '#5f45b5', '#b72e78', '#07748a', '#7a5a2b'];
+  const W = '一二三四五六日', C = ['#b8402e', '#2c5a91', '#0a7a5c', '#a85d00', '#5f45b5', '#b72e78', '#07748a', '#7a5a2b'];
   const el = (t: string, c = '', x = '') => { const n = document.createElement(t); if (c) n.className = c; if (x) n.textContent = x; return n; };
   const date = $<HTMLInputElement>('pl-date'), days = $<HTMLSelectElement>('pl-days'), start = $<HTMLSelectElement>('pl-start'), mode = $<HTMLSelectElement>('pl-mode');
   const inn = $<HTMLSelectElement>('pl-inn'), arr = $<HTMLInputElement>('pl-arr'), out = $<HTMLSelectElement>('pl-out-air'), dep = $<HTMLInputElement>('pl-dep');
@@ -236,7 +236,7 @@ const airs = [...new Set(AIRS.map((x) => x.g))].map((g) => [g, AIRS.filter((x) =
   }
   const dayName = (d: number, o: Opt) => { if (!o.date) return ''; const x = new Date(o.date.getFullYear(), o.date.getMonth(), o.date.getDate() + d); return `${x.getMonth() + 1}/${x.getDate()}（${W[(x.getDay() + 6) % 7]}）`; };
   const dir = (x: Spot, y: Spot, m: string) => { const a = at(x), b = at(y); return `https://www.google.com/maps/dir/?api=1&origin=${a.a},${a.o}&destination=${b.a},${b.o}&travelmode=${m}`; };
-  const HOUSE = '<svg viewBox="-3 -3 106 106" aria-hidden="true"><g stroke="#14223f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"><path d="M20 46 L20 90 L80 90 L80 46" fill="#fff3d6"/><path d="M8 50 L50 14 L92 50 Z" fill="#e8604c"/><path d="M41 90 L41 68 Q50 58 59 68 L59 90 Z" fill="#8fc7ea"/><circle cx="50" cy="38" r="5" fill="#ffd34d"/></g></svg>';
+  const HOUSE = '<svg viewBox="-3 -3 106 106" aria-hidden="true"><g stroke="#22385c" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"><path d="M20 46 L20 90 L80 90 L80 46" fill="#fff3d6"/><path d="M8 50 L50 14 L92 50 Z" fill="#e8604c"/><path d="M41 90 L41 68 Q50 58 59 68 L59 90 Z" fill="#8fc7ea"/><circle cx="50" cy="38" r="5" fill="#e6cb8f"/></g></svg>';
   /** 兩站中間的移動 */
   function mvRow(g: Leg, to: Pt, car?: boolean, lunch?: number, dinner?: number) {
     const m = el('li', 'pl-mv'); m.append(el('b', '', `${g.by}約 ${dur(g.t)}`)); if (g.km < 350 && !(g.by === g.by2)) m.append(el('span', 'pl-soft', `${g.by2}約 ${dur(g.t2)}`));
