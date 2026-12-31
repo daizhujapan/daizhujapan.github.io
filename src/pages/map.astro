@@ -3,14 +3,8 @@ import Base from '../layouts/Base.astro';
 import '../styles/map.css';
 import Doodle from '../components/Doodle.astro';
 import { href } from '../lib/site';
-import { regions, japan, icons, DEFS, total } from '../lib/mapdata';
-// 圖案和地名的位置（依地形手調）
-const POS: Record<string, { i: [number, number, number]; t: [number, number]; a?: string }> = {
-  hokkaido: { i: [612, 108, 122], t: [612, 206] }, tohoku: { i: [506, 308, 100], t: [566, 372], a: 'start' },
-  tokyo: { i: [640, 590, 112], t: [640, 684] }, kanto: { i: [486, 468, 66], t: [544, 466], a: 'start' },
-  chubu: { i: [382, 488, 100], t: [292, 420] }, kansai: { i: [304, 580, 86], t: [336, 670] },
-  chushikoku: { i: [190, 576, 90], t: [150, 508] }, kyushu: { i: [112, 690, 98], t: [112, 776] }, okinawa: { i: [136, 104, 106], t: [102, 206] },
-};
+import JapanMap from '../components/JapanMap.astro';
+import { regions, total } from '../lib/mapdata';
 ---
 <Base title="手繪日本地圖" description={`把日本分成 ${regions.length} 個大分區、${regions.reduce((n, r) => n + r.areas.length, 0)} 個小分區，點進去就看得到 ${total} 個景點，還有大豆的影片和文章。`} image={new URL('/og-map.png', Astro.site).href} imageAlt="手繪日本地圖">
   <section class="jm" slot="hero">
@@ -19,24 +13,7 @@ const POS: Record<string, { i: [number, number, number]; t: [number, number]; a?
         <h1>想去日本哪裡？</h1>
         <p>點一個地方，看那裡有哪些小區和景點。</p>
       </header>
-      <svg class="jm-svg jm-japan" viewBox={`0 0 ${japan.w} ${japan.h}`} role="group" aria-label="日本地圖，共九個大分區">
-        <defs set:html={DEFS} />
-        <path class="jm-wave" d="M250 96q14-13 28 0t28 0 28 0M60 372q14-13 28 0t28 0M640 306q12-11 24 0t24 0M520 760q14-13 28 0t28 0 28 0M232 288q12-11 24 0t24 0M440 700q12-11 24 0t24 0" />
-        <path class="jm-frame" d="M18 24Q110 10 214 20 226 120 216 226 120 240 14 230 8 120 18 24Z" />
-        {regions.map((r) => (
-          <a href={href(`/map/${r.id}/`)} class="jm-r" aria-label={`${r.name}，${r.n} 個景點`} style={`--f:${r.color}`}>
-            <path class="jm-land" d={japan.shapes[r.id]} /><path class="jm-tex" d={japan.shapes[r.id]} />
-          </a>
-        ))}
-        <g class="jm-top" aria-hidden="true">
-          {regions.map((r) => (<a href={href(`/map/${r.id}/`)} tabindex="-1">
-            <rect class="jm-hit" x={POS[r.id].i[0] - 58} y={POS[r.id].i[1] - 58} width="116" height="116" />
-            {r.id === 'tokyo' && <path class="jm-lead" d="M470 528Q512 598 584 602" />}
-            <svg x={POS[r.id].i[0] - POS[r.id].i[2] / 2} y={POS[r.id].i[1] - POS[r.id].i[2] / 2} width={POS[r.id].i[2]} height={POS[r.id].i[2]} viewBox="-3 -3 106 106" set:html={icons[r.icon]} />
-            <text x={POS[r.id].t[0]} y={POS[r.id].t[1]} text-anchor={POS[r.id].a ?? 'middle'}>{r.name}</text>
-          </a>))}
-        </g>
-      </svg>
+      <JapanMap />
     </div>
   </section>
 
@@ -55,17 +32,17 @@ const POS: Record<string, { i: [number, number, number]; t: [number, number]; a?
 </Base>
 <script>
   // 全日本：滾輪或兩指放大，就進到那一區
-  const jp = document.querySelector<SVGSVGElement>('.jm-japan')!; let z = 1, idle = 0, d0 = 0, going = false;
+  const jp = document.querySelector<HTMLElement>('.jp')!; let z = 1, idle = 0, d0 = 0, going = false;
   const arrive = (() => { try { const v = JSON.parse(sessionStorage.getItem('jp-from') ?? 'null'); return v && Date.now() - v.t < 8000; } catch { return false; } })();
   let lastW = Date.now(), armed = !arrive;
   function near(x: number, y: number) {
-    let b: SVGAElement | null = null, bd = 1e9;
-    jp.querySelectorAll<SVGAElement>('.jm-top a').forEach((a) => { const r = a.querySelector('rect')!.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y); if (d < bd) { bd = d; b = a; } }); return b as SVGAElement | null;
+    let b: HTMLAnchorElement | null = null, bd = 1e9;
+    jp.querySelectorAll('a').forEach((a) => { const r = a.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y); if (d < bd) { bd = d; b = a; } }); return b as HTMLAnchorElement | null;
   }
   function grow(f: number, x: number, y: number) {
     if (going) return; const r = jp.getBoundingClientRect(); if (z === 1) { jp.style.setProperty('--ox', `${((x - r.left) / r.width) * 100}%`); jp.style.setProperty('--oy', `${((y - r.top) / r.height) * 100}%`); }
     z = Math.max(1, z * f); jp.style.setProperty('--z', String(z)); clearTimeout(idle); idle = window.setTimeout(() => { z = 1; jp.style.setProperty('--z', '1'); }, 700);
-    if (z > 1.55) { going = true; clearTimeout(idle); try { sessionStorage.setItem('jp-from', JSON.stringify({ id: 'japan', out: false, t: Date.now() })); } catch {} const a = near(x, y); if (a) location.href = a.href.baseVal; }
+    if (z > 1.55) { going = true; clearTimeout(idle); try { sessionStorage.setItem('jp-from', JSON.stringify({ id: 'japan', out: false, t: Date.now() })); } catch {} const a = near(x, y); if (a) location.href = a.href; }
   }
   addEventListener('pageshow', () => { going = false; z = 1; jp.style.setProperty('--z', '1'); });
   jp.addEventListener('wheel', (e) => { if (e.deltaY >= 0 && z === 1) return; e.preventDefault(); const n = Date.now(); if (n - lastW > 220) armed = true; lastW = n; if (!armed) return; grow(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX, e.clientY); }, { passive: false });
