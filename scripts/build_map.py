@@ -289,7 +289,7 @@ for r,name,ic,col,say in REG:
             L=[list(z) for z in links(p['name'])]
             if p.get('a') and p['a'][0] not in [z[0] for z in L]: L.append(list(p['a']))
             sn=re.sub(r'（.*?）','',p['name']).replace('MIYASHITA PARK','').replace('藤子・F・不二雄','哆啦A夢').split('・')[0].strip(); used.add(p.get('i') or pic(p['name'],p['type']))
-            ident=np_36(zlib.crc32((an+p['name']).encode())); A['places'].append({k:v for k,v in dict(id=ident,m=p.get('m') or stay(p['name'],pic(p['name'],p['type'])),lat=round(p['lat'],5),lng=round(p['lng'],5),name=p['name'],s=sn+'（離島）' if p.get('far') else sn,i=p.get('i') or pic(p['name'],p['type']),ja=p.get('ja'),x=round(x,1),y=round(y,1),u=round(u,1),v=round(v,1),t=p.get('t'),adult=p.get('adult'),d3=p.get('d3'),e=p.get('e'),a=L,q=[list(z) for z in p['q']]).items() if v not in(None,False,[],'')})
+            ident=np_36(zlib.crc32((an+p['name']).encode())) if p['name']!='ES CON FIELD（火腿隊主場）' else '1dtyimw'; sn='火腿隊球場' if ident=='1dtyimw' else sn; A['places'].append({k:v for k,v in dict(id=ident,m=p.get('m') or stay(p['name'],pic(p['name'],p['type'])),lat=round(p['lat'],5),lng=round(p['lng'],5),name=p['name'],s=sn+'（離島）' if p.get('far') else sn,i=p.get('i') or pic(p['name'],p['type']),ja=p.get('ja'),x=round(x,1),y=round(y,1),u=round(u,1),v=round(v,1),t=p.get('t'),adult=p.get('adult'),d3=p.get('d3'),e=p.get('e'),a=L,q=[list(z) for z in p['q']]).items() if v not in(None,False,[],'')})
         R['areas'].append(A)
     R['n']=sum(a['n'] for a in R['areas']); out['regions'].append(R)
 out['icons']={k:I[k] for k in I if k in used}
@@ -318,7 +318,7 @@ def yen(s,kid=False):
         if f(x) is not None: return f(x)
         if '免費' in x: return 0
 def pack(R,A,i,p):
-    o=dict(k=p['id'],n=p['s'],i=p['i'],a=p['lat'],o=p['lng'],m=p['m'],b=best(p['name'],p.get('t')),r=f"{R['name']}・{A['name']}" if A['name'] not in R['name'] else R['name'],u=f"{R['id']}/{A['id']}/#p{i+1}")
+    o=dict(k=p['id'],n=p['name'] if '主場）' in p['name'] else p['s'],i=p['i'],a=p['lat'],o=p['lng'],m=p['m'],b=best(p['name'],p.get('t')),r=f"{R['name']}・{A['name']}" if A['name'] not in R['name'] else R['name'],u=f"{R['id']}/{A['id']}/#p{i+1}")
     if not o['b']: del o['b']
     if p.get('e'): o['e']=1
     if p.get('t') and t1[p['t']]['lv']=='必排': o['p']=1
