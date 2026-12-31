@@ -73,9 +73,20 @@
 .jm-two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: start; }
 .jm-side { position: sticky; top: calc(var(--hdr-h) + 12px); }
 .jm-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.jm-list li { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 14px; padding: 16px 0 10px; border-bottom: 1px solid var(--line); }
+.jm-list li { position: relative; border-bottom: 1px solid var(--line); }
+.jm-d summary { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 14px; align-items: center; min-height: 102px; padding: 12px 56px 12px 0; list-style: none; cursor: pointer; }
+.jm-d summary::-webkit-details-marker { display: none; }
+.jm-th { width: 104px; height: 78px; object-fit: cover; border-radius: 5px; background: #eee6d6; }
+.jm-sum { display: grid; gap: 1px; min-width: 0; line-height: 1.45; }
+.jm-sum b { font-size: 1.12rem; font-weight: 800; }
+.jm-sum > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ink-2); }
+.jm-sum i { font-style: normal; color: #2c5a91; font-weight: 600; } .jm-sum i::before { content: '看介紹'; } .jm-d[open] .jm-sum i::before { content: '收起來'; }
+.jm-sum i::after { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 0 4px 8px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; rotate: 45deg; } .jm-d[open] .jm-sum i::after { rotate: 225deg; margin-bottom: 0; }
+.jm-d summary:hover b { text-decoration: underline; text-underline-offset: .2em; }
+.jm-list .jm-body { padding: 0 0 14px; } .jm-list .jm-name h2 { display: none; }
+.want.want-s { position: absolute; right: 0; top: 28px; width: 46px; height: 46px; min-height: 0; padding: 0; justify-content: center; gap: 0; font-size: 0; } .want.want-s::before { font-size: 24px; }
 .jm-list li:target { background: var(--soy-50); }
-.jm-num { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--mist); }
+.jm-num { display: grid; place-items: center; width: 104px; height: 78px; border-radius: 5px; background: var(--mist); }
 .jm-body h2 { font-size: 1.16rem; }
 .jm-body p { margin: 2px 0 0; color: var(--ink-2); }
 .jm-wait small, .jm-extra small, .jm-main small { display: block; color: var(--muted); font-weight: 400; font-size: .94rem; }
@@ -154,4 +165,3 @@
 .si-ph figcaption { display: flex; flex-wrap: wrap; column-gap: 12px; font-size: 15px; line-height: 1.5; }
 .si-ph figcaption b { flex: 0 0 100%; font-weight: 700; padding-top: 6px; }
 .si-ph figcaption a, .si-ph figcaption span { display: inline-flex; align-items: center; min-height: 44px; overflow-wrap: anywhere; }
-@media (max-width: 640px) { .si-ph { margin: 18px 0 10px -74px; } }
