@@ -11,7 +11,7 @@ export const map = raw as unknown as { regions: Region[]; japan: { w: number; h:
 const WA: Record<string, string> = { hokkaido: '#9fb0c2', tohoku: '#d9c39a', tokyo: '#e3b3a6', kanto: '#cdb487', chubu: '#8fa4b9', kansai: '#d3a48c', chushikoku: '#aab6a2', kyushu: '#c9b79f', okinawa: '#a3b8c0' };
 map.regions.forEach((r) => { r.color = WA[r.id] ?? r.color; });
 /** 小圖案：拿掉笑臉和腮紅（動物留眼睛），顏色調成跟地圖一樣淡，線用靛藍 */
-const EYES = new Set('penguin bear akita akabeko dino monkey tanuki fox deer fugu fish whaleshark turtle cat shisa squid snowman buddha'.split(' '));
+const EYES = new Set('penguin bear akita akabeko dino monkey tanuki fox deer fugu fish whaleshark turtle cat shisa squid snowman buddha bird'.split(' '));
 const FACE = /(<circle [^>]*\/>)<ellipse [^>]*fill="#ff7f7f"[^>]*\/>(<circle [^>]*\/>)<ellipse [^>]*fill="#ff7f7f"[^>]*\/>(<path [^>]*fill="none"[^>]*\/>)?/g;
 function calm(hex: string) {
   if (hex === '#14223f') return '#22385c';
