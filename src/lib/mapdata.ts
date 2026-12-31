@@ -7,6 +7,9 @@ export interface Extra { name: string; id: string; title: string; a: [string, st
 export interface Area { id: string; name: string; icon: string; d: string; c: [number, number]; n: number; h: number; map: string; near: Near[]; focus: [number, number, number, number] | null; extra: Extra[]; places: Place[] }
 export interface Region { id: string; name: string; icon: string; color: string; say: string; h: number; ctx: Near[]; extra: Extra[]; areas: Area[]; n: number; tokyo: { d: string; c: [number, number] } | null }
 export const map = raw as unknown as { regions: Region[]; japan: { w: number; h: number; shapes: Record<string, string> }; icons: Record<string, string> };
+/** 分區顏色：米白、靛藍、朱紅這一組低彩度的和風色 */
+const WA: Record<string, string> = { hokkaido: '#9fb0c2', tohoku: '#d9c39a', tokyo: '#d98f7f', kanto: '#cdb487', chubu: '#8fa4b9', kansai: '#d3a48c', chushikoku: '#aab6a2', kyushu: '#c9b79f', okinawa: '#a3b8c0' };
+map.regions.forEach((r) => { r.color = WA[r.id] ?? r.color; });
 export const { regions, icons, japan } = map;
 export const total = regions.reduce((n, r) => n + r.n, 0);
 /** 同一區的小地圖用深淺不同的顏色，相鄰的地方才分得開 */

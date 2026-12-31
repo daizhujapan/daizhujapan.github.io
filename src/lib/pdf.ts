@@ -1,7 +1,7 @@
 /** 行程存成 PDF：每一頁先畫在 canvas 上（用裝置自己的中文字型），再包成 PDF，連結可以點。不用外掛。 */
 export interface Row { c?: string; time?: string; dot?: boolean; big?: string; small?: string[]; move?: string; link?: [string, string]; warn?: string; img?: HTMLImageElement; right?: string }
 export interface Sheet { title: string; sub: string[]; color?: string; rows: Row[] }
-const W = 595, H = 842, S = 2.4, M = 42, INK = '#14223f', SOFT = '#4a5670', FONT = `-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif`;
+const W = 595, H = 842, S = 2.4, M = 42, INK = '#22385c', SOFT = '#4a5670', FONT = `-apple-system,BlinkMacSystemFont,'PingFang TC','Noto Sans TC','Noto Sans CJK TC','Microsoft JhengHei',sans-serif`;
 interface Page { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; links: [number, number, number, number, string][] }
 export async function toPdf(title: string, lines: string[], sheets: Sheet[], notes: string[], url: string): Promise<Blob> {
   const pages: Page[] = []; let p!: Page, y = 0;
@@ -10,8 +10,8 @@ export async function toPdf(title: string, lines: string[], sheets: Sheet[], not
   const wrap = (t: string, w: number) => { const o: string[] = []; let l = ''; for (const x of t.match(/[A-Za-z0-9:.,\-–/%]+|[\s\S]/g) ?? []) { if (l && p.g.measureText(l + x).width > w && !/^[，。、；：）」！？]$/.test(x)) { o.push(l); l = x.trimStart(); } else l += x; } if (l) o.push(l); return o; };
   const text = (t: string, x: number, z: number, o: { b?: boolean; c?: string; w?: number; lh?: number } = {}) => { font(z, o.b); p.g.fillStyle = o.c ?? INK; for (const l of wrap(t, o.w ?? W - M - x)) { y += (o.lh ?? 1.45) * z; p.g.fillText(l, x, y - z * 0.32); } };
   const need = (h: number) => { if (y + h > H - M - 14) { page(); return true; } return false; };
-  const link = (t: string, u: string, x: number, z: number, yy = y) => { font(z); p.g.fillStyle = '#1c62c4'; p.g.fillText(t, x, yy); const w = p.g.measureText(t).width; p.g.fillRect(x, yy + 2, w, 0.7); p.links.push([x - 2, yy - z - 2, x + w + 2, yy + 5, u]); return w; };
-  page(); p.g.fillStyle = '#ffcd2e'; p.g.fillRect(0, 0, W, 12); y = 34; text(title, M, 22, { b: true, lh: 1.35 }); y += 4; lines.forEach((l) => text(l, M, 11, { c: SOFT }));
+  const link = (t: string, u: string, x: number, z: number, yy = y) => { font(z); p.g.fillStyle = '#2c5a91'; p.g.fillText(t, x, yy); const w = p.g.measureText(t).width; p.g.fillRect(x, yy + 2, w, 0.7); p.links.push([x - 2, yy - z - 2, x + w + 2, yy + 5, u]); return w; };
+  page(); p.g.fillStyle = '#e6cb8f'; p.g.fillRect(0, 0, W, 12); y = 34; text(title, M, 22, { b: true, lh: 1.35 }); y += 4; lines.forEach((l) => text(l, M, 11, { c: SOFT }));
   for (const s of sheets) {
     y += 16; need(130); const c = s.color ?? INK; text(s.title, M, 16, { b: true, lh: 1.3 }); s.sub.forEach((t) => text(t, M, 11, { c: SOFT })); y += 4; p.g.fillStyle = c; p.g.fillRect(M, y, W - M * 2, 2.6); y += 6;
     for (const r of s.rows) {
