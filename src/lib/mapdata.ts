@@ -7,16 +7,15 @@ export interface Extra { name: string; id: string; title: string; a: [string, st
 export interface Area { id: string; name: string; icon: string; d: string; c: [number, number]; n: number; h: number; map: string; near: Near[]; focus: [number, number, number, number] | null; extra: Extra[]; places: Place[] }
 export interface Region { id: string; name: string; icon: string; color: string; say: string; h: number; ctx: Near[]; extra: Extra[]; areas: Area[]; n: number; tokyo: { d: string; c: [number, number] } | null }
 export const map = raw as unknown as { regions: Region[]; japan: { w: number; h: number; shapes: Record<string, string> }; icons: Record<string, string> };
-/** 分區顏色：米白、靛藍、朱紅這一組低彩度的和風色 */
-const WA: Record<string, string> = { hokkaido: '#9fb0c2', tohoku: '#d9c39a', tokyo: '#e3b3a6', kanto: '#cdb487', chubu: '#8fa4b9', kansai: '#d3a48c', chushikoku: '#aab6a2', kyushu: '#c9b79f', okinawa: '#a3b8c0' };
+/** 分區顏色：乾淨明亮，不混灰 */
+const WA: Record<string, string> = { hokkaido: '#8cc8ec', tohoku: '#ffd166', tokyo: '#f79a86', kanto: '#ffb661', chubu: '#86d0a6', kansai: '#ff9f8a', chushikoku: '#b5dc84', kyushu: '#ffbfa3', okinawa: '#74d0dc' };
 map.regions.forEach((r) => { r.color = WA[r.id] ?? r.color; });
-/** 小圖案：拿掉笑臉和腮紅（動物留眼睛），顏色調成跟地圖一樣淡，線用靛藍 */
+/** 小圖案：拿掉笑臉和腮紅（動物留眼睛），顏色照原本的，線用靛藍 */
 const EYES = new Set('penguin bear akita akabeko dino monkey tanuki fox deer fugu fish whaleshark turtle cat shisa squid snowman buddha bird'.split(' '));
 const FACE = /(<circle [^>]*\/>)<ellipse [^>]*fill="#ff7f7f"[^>]*\/>(<circle [^>]*\/>)<ellipse [^>]*fill="#ff7f7f"[^>]*\/>(<path [^>]*fill="none"[^>]*\/>)?/g;
 function calm(hex: string) {
   if (hex === '#14223f') return '#22385c';
-  const c = [1, 3, 5].map((p) => parseInt(hex.length === 4 ? hex[(p + 1) / 2].repeat(2) : hex.slice(p, p + 2), 16)), g = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
-  return '#' + c.map((v, i) => Math.round((g + (v - g) * 0.55) * 0.88 + [245, 240, 228][i] * 0.12).toString(16).padStart(2, '0')).join('');
+  return hex;
 }
 for (const k in map.icons) map.icons[k] = map.icons[k].replace(FACE, (_, a, b) => (EYES.has(k) ? a + b : '')).replace(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/g, calm);
 export const { regions, icons, japan } = map;
