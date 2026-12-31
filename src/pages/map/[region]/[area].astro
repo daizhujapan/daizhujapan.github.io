@@ -12,7 +12,8 @@ import tokyo from '../../../data/tokyo100.json';
 import kanto from '../../../data/kanto.json';
 import rest from '../../../data/rest.json';
 import more from '../../../data/more.json';
-import { offDays, MAYBE } from '../../../lib/spotinfo';
+import photos from '../../../data/photos.json';
+import { offDays, MAYBE, tidy } from '../../../lib/spotinfo';
 import { href, bySlug, sectionId } from '../../../lib/site';
 import { inArea, inPref, prefName } from '../../../lib/hotels';
 import { regions, type Region, type Area } from '../../../lib/mapdata';
@@ -24,7 +25,9 @@ const gmap = (p: Area['places'][number]) => `https://www.google.com/maps/search/
 const t100 = [...tokyo, ...kanto, ...rest, ...more];
 const T = Object.fromEntries(t100.map((t) => [t.id, t]));
 const day = (t?: number) => (t ? { off: offDays(T[t].h).join(','), maybe: MAYBE[t] && JSON.stringify(MAYBE[t]) } : {});
-const SITE = intro as unknown as Record<string, { u?: string }>;
+const SITE = intro as unknown as Record<string, { u?: string; b?: [string, number, number, string] }>;
+const PH = photos as unknown as Record<string, unknown>;
+const W: Record<string, string> = { am: '早上', day: '白天', pm: '下午', lunch: '中午', dinner: '晚餐', sunset: '傍晚', night: '晚上', open: '開園時' };
 const site = (t: number) => SITE[t].u;
 const pins = a.places.map((p, i) => ({ s: p.s, i: p.i, x: p.x, y: p.y, href: `#p${i + 1}`, k: `p${i + 1}`, w: p.id, ...day(p.t) }));
 const art = (l: [string, string, number?]) => { const x = bySlug[l[0]], s = l[2] ? x.sections[l[2] - 1] : undefined; return { u: href(`/videos/${l[0]}/`) + (s ? `#${sectionId(l[2]! - 1)}` : ''), t: s ? s.h : x.title, n: x.short }; };
@@ -43,7 +46,11 @@ const art = (l: [string, string, number?]) => { const x = bySlug[l[0]], s = l[2]
     <ul class="jm-list" aria-label="景點">
       {a.places.map((p, i) => (
         <li id={`p${i + 1}`} data-name={p.s} data-off={day(p.t).off} data-maybe={day(p.t).maybe}>
-          <span class="jm-num"><Doodle n={p.i} s={48} /></span>
+          <details class="jm-d">
+          <summary>
+            {p.t && PH[p.t] ? <img class="jm-th" src={href(`/photos/${p.t}.webp`)} width="104" height="78" loading="lazy" decoding="async" alt="" /> : <span class="jm-num"><Doodle n={p.i} s={56} /></span>}
+            <span class="jm-sum"><b>{p.name}</b>{p.t && <span>{[W[SITE[p.t].b?.[0] ?? ''] && `${W[SITE[p.t].b![0]]}去`, tidy(T[p.t].adult)].filter(Boolean).join('，')}</span>}<i></i></span>
+          </summary>
           <div class="jm-body">
             <div class="jm-name"><h2>{p.name}</h2><a class="jm-g" href={gmap(p)} rel="noopener" target="_blank" aria-label={`在 Google 地圖打開${p.name}`}>Google 地圖</a>{p.t && site(p.t) && <a class="jm-g" href={site(p.t)} rel="noopener" target="_blank">官網</a>}</div>
             {p.t && <SpotInfo s={T[p.t]} m={p.m} />}
@@ -54,6 +61,8 @@ const art = (l: [string, string, number?]) => { const x = bySlug[l[0]], s = l[2]
               {p.d3 && <a href={href(p.d3)}>3D 模型</a>}
             </p>
           </div>
+          </details>
+          <button type="button" class="want want-s" data-want={p.id} aria-label={`把${p.name}加入想去`}></button>
         </li>
       ))}
     </ul>
@@ -64,3 +73,8 @@ const art = (l: [string, string, number?]) => { const x = bySlug[l[0]], s = l[2]
   <p class="jm-note">這是手繪示意圖，出發請用 Google 地圖導航。地形資料：Natural Earth（公有領域）；景點定位：國土地理院。照片來自 Wikimedia Commons，作者和授權寫在每張照片下面，都裁切、縮小過。</p>
   <Want />
 </Base>
+<script>
+  // 從別頁連到某個景點（#p3）時，直接打開那一個
+  const open = () => { const d = location.hash && document.querySelector<HTMLDetailsElement>(`${CSS.escape(location.hash).replace('\\#', '#')} .jm-d`); if (d) d.open = true; };
+  addEventListener('hashchange', open); open();
+</script>
