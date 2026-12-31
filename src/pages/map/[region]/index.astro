@@ -39,9 +39,9 @@ const pins = r.areas.flatMap((a) => a.places.map((p, i) => ({ s: p.s, i: p.i, x:
     {r.ctx.map((d) => <a class="jm-nb" href={href(`/map/${d.u}`)} tabindex="-1" aria-hidden="true"><path class="jm-ctx" d={d.d} /></a>)}
     {r.id === 'okinawa' && <path class="jm-frame" d="M16 260Q80 246 176 256 186 330 176 412 90 420 16 412 8 330 16 260ZM12 490Q110 478 216 488 226 560 218 628 110 634 12 628 6 560 12 490ZM506 482Q600 472 690 482 698 556 690 626 600 634 508 626 498 556 506 482Z" />}
     {r.areas.map((a, i) => (
-      <a href={href(`/map/${r.id}/${a.id}/`)} data-id={a.id} class="jm-r" tabindex="-1" aria-hidden="true" style={`--f:${tint(r.color, i)}`}><path class="jm-land" d={a.d} /><path class="jm-tex" d={a.d} /></a>
+      <a href={href(`/map/${r.id}/${a.id}/`)} data-id={a.id} class="jm-r" tabindex="-1" aria-hidden="true" style={`--f:${tint(r.color, i)}`}><path class="jm-land" d={a.d} /></a>
     ))}
-    {tk && <a href={href('/map/tokyo/')} data-id="tokyo" data-go="1" class="jm-r" tabindex="-1" aria-hidden="true" style={`--f:${tk.color}`}><path class="jm-land" d={r.tokyo!.d} /><path class="jm-tex" d={r.tokyo!.d} /></a>}
+    {tk && <a href={href('/map/tokyo/')} data-id="tokyo" data-go="1" class="jm-r" tabindex="-1" aria-hidden="true" style={`--f:${tk.color}`}><path class="jm-land" d={r.tokyo!.d} /></a>}
     {r.id === 'tokyo' && <path class="jm-rail" d="M300 96Q372 34 454 66 486 90 476 160 486 240 512 330 500 420 440 520 372 566 312 520 256 440 262 340 262 200 300 96Z" />}
   </ZoomMap>
   {r.id === 'tokyo' && <p class="jm-cap">虛線是 JR 山手線。這張和四周的縣都是示意圖，把各區放大畫，實際距離比圖上近。</p>}
