@@ -11,6 +11,7 @@ const recent = live.slice(0, 4);
 const popular = [...live].sort((a, b) => a.pop - b.pop).slice(0, 4);
 // 首頁的 3D 區：d3 是互動模型，v 是影片文章；新做好的加在最前面
 const three = [
+  { n: '銀山溫泉', p: '從街口走到白銀瀑布，9 站，看車停哪裡、幾點點燈、幾點離開才趕得上車。', d3: '/3d/ginzan/', v: null, img: '/photos/667.webp' },
   { n: '淺草寺', p: '拆開雷門、抬頭看提燈底下的龍，再沿參道走到本堂，13 站。', d3: '/3d/sensoji/', v: null, img: '/3d/sensoji/cover.jpg' },
   { n: '伏見稻荷', p: '從 JR 站走到稻荷山頂，兩個折返點在哪裡，千本鳥居先走進去看。', d3: '/3d/fushimi-inari/', v: null, img: '/3d/fushimi-inari/cover.jpg' },
   { n: '奈良東大寺', p: '從南大門走到大佛殿、二月堂，9 站，看門票、時間和縮小過的大佛殿。', d3: '/3d/nara/', v: bySlug['nara-deer-todaiji'], img: '/3d/nara/cover.jpg' },
