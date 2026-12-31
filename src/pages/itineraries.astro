@@ -24,6 +24,11 @@ const spots = ['tokyo-2026-new-spots', 'q006-disney-vs-usj', 'q005-kiyomizudera'
     </ol>
   </section>
 
+  <section class="sec" aria-labelledby="sec-ball">
+    <div class="sec-head"><h2 id="sec-ball">去日本看棒球</h2><a class="more" href={href('/ballparks/')}>看 12 座球場</a></div>
+    <p>12 球團的主場、旁邊的景點，還有 5 條照 2027 年賽程排好的路線，從 2 天到 15 天都有。</p>
+  </section>
+
   {routes.map((g) => (
     <section class="sec" aria-label={g.group}>
       <div class="sec-head"><h2>{g.group}</h2><a class="more" href={articleUrl(bySlug[g.slug])}>看整篇比較</a></div>

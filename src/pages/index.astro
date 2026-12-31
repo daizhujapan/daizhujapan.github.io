@@ -72,6 +72,11 @@ const ld = {
     {seasons.map((s) => <li><a href={href(s.p)}><img src={href(`/photos/${s.m}.webp`)} width="640" height="512" loading="lazy" decoding="async" alt={s.alt} /><b>{s.t}</b></a></li>)}
   </ul>
 
+  <section class="sec" aria-labelledby="sec-ball">
+    <div class="sec-head"><h2 id="sec-ball">去日本看棒球</h2><a class="more" href={href('/ballparks/')}>看 12 座球場和看球路線</a></div>
+    <p>填出發日期，就知道那幾天哪座球場有比賽。2027 年的賽程已經放進去了。</p>
+  </section>
+
   <section class="band" aria-labelledby="sec-plan">
     <div class="wrap">
       <div>
