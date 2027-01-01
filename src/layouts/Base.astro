@@ -62,7 +62,7 @@ const isActive = (p: string) => here === href(p) || here.startsWith(href(p));
     <link rel="preconnect" href="https://i.ytimg.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@900&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap" />
     {site.ga && <><script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${site.ga}`}></script><script is:inline set:html={`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${site.ga}')`} /></>}
     {ld && <script is:inline type="application/ld+json" set:html={jsonLd(ld)} />}
   </head>
