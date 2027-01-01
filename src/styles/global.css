@@ -488,3 +488,106 @@ button, input, select { font: inherit; color: inherit; }
 @media (max-width: 350px) {
   .site-header .nav a { padding: 0 5px; font-size: 1rem; }
 }
+
+/* 首頁棒球那一段，跟前後色塊隔開 */
+.home-ball { margin-bottom: 72px; }
+.home-ball p { margin: 0; }
+
+/* 手機：整體字級收小一號、標題改細、框線變輕（2027/1/1 大豆：字太大、太醜）
+   內文 15px、輔助文字約 14px；輸入框維持 16px，iPhone 點了才不會自動放大 */
+@media (max-width: 640px) {
+  html { font-size: 15px; }
+  html body { font-size: 1rem; line-height: 1.7; }
+  html :is(input, select, textarea) { font-size: 16px; }
+  html :is(h1, h2, h3, .brand, .foot-name, .season b, .jm-tile b, .d3 h3) { font-weight: 700 !important; letter-spacing: .01em; }
+  html body :is(.vcard-title, .jm-sum b, .rt-n b, .stops b, .chip i, .top b) { font-weight: 600; }
+
+  /* 頁首 */
+  :root { --hdr-h: 44px; }
+  .site-header { top: -44px; border-bottom: 1px solid var(--line-2); }
+  .hdr { height: 88px; }
+  .brand { height: 44px; font-size: 1.07rem; }
+  .nav { height: 44px; }
+  .nav a { font-size: 1rem; font-weight: 500; border-block-width: 2px; }
+
+  /* 標題 */
+  html .hero h1 { font-size: 30px; line-height: 1.35; }
+  html :is(.page-head, .jm-head, .ht-head, .hero-h) h1, html main > * h1 { font-size: 25px; line-height: 1.4; }
+  html .post-head h1 { font-size: 22px; line-height: 1.5; }
+  html .hero h1 { font-size: 30px; }
+  html .sec-head h2, html .home-3d .sec-head h2, html .home-pop .sec-head h2, html .talk h2 { font-size: 20px; }
+  html .band h2 { font-size: 23px; line-height: 1.45; }
+  html .body h2 { font-size: 18px; }
+  .hero-p, .page-head p, .jm-head p { font-size: 1rem; line-height: 1.7; }
+  .hero-p { margin: 8px 0 16px; }
+  .page-head { padding-top: 24px; }
+  .page-head p { margin-top: 8px; }
+  .sec { margin-top: 44px; }
+  .sec-head { margin-bottom: 14px; }
+  .home-ball { margin-block: 36px; }
+
+  /* 按鈕與欄位 */
+  .btn { min-height: 44px; padding: 6px 18px; border-width: 1px; border-radius: 8px; font-weight: 600; }
+  .pick .btn { min-height: 46px; font-size: 1rem; }
+  .ask { border-width: 1px; border-radius: 8px; }
+  .ask input { height: 46px; font-size: 16px; }
+  .ask button { font-size: 1rem; font-weight: 600; }
+  .field, .qbar .field { min-height: 46px; border-width: 1px; font-size: 16px; }
+  .chip { font-size: .96rem; padding: 4px 14px; }
+
+  /* 首頁地圖的地名：看起來小一點，點的範圍還是 44px */
+  .hero-in { gap: 12px; padding-block: 18px 24px; }
+  .jp a { min-height: 30px; padding: 0 10px; border-width: 1px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+  .jp a::after { content: ''; position: absolute; inset: -7px -4px; }
+
+  /* 四季：照片留邊、圓角，字放小 */
+  .season { gap: 14px 12px; padding: 4px 16px 24px; }
+  .season img { aspect-ratio: 3 / 2; border-radius: 10px; }
+  .season b { padding: 6px 2px 0; font-size: 1.07rem; }
+
+  .band > .wrap, .home-3d > .wrap { padding-block: 36px; }
+  .band p { margin: 8px 0 18px; }
+  .band-day { padding: 16px; border-radius: 10px; }
+  .band-day div { font-size: 1.07rem; }
+  .band-day li { margin-top: 9px; padding-top: 9px; font-size: 1rem; font-weight: 600; }
+
+  /* 清單 */
+  .vcard { grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 12px 0; }
+  .vcard-title, .top b { font-size: 1rem; }
+  .code { border-width: 1px; font-size: .87rem; font-weight: 700; }
+  .dur { font-size: .8rem; }
+  .line-h { min-height: 64px; padding: 10px 0; } .line-k { width: 38px; height: 38px; font-size: 1.2rem; } .line-h h3 { font-size: 1.07rem; }
+  .stops b { font-size: 1rem; }
+  .jm-d summary { grid-template-columns: 88px minmax(0, 1fr); gap: 12px; min-height: 84px; padding-block: 9px; }
+  .jm-th { width: 88px; height: 66px; border-radius: 8px; }
+  .jm-sum b { font-size: 1.05rem; }
+  html .want.want-s { top: 20px; width: 44px; height: 44px; border-color: transparent; background: none; }
+
+  /* 文章 */
+  .answer { padding: 16px 16px 18px; border-left-width: 4px; }
+  .answer p, .body { font-size: 16px; line-height: 1.8; }
+  .body section + section { margin-top: 32px; }
+  .jump { font-size: .96rem; font-weight: 600; }
+  .play { width: 56px; height: 56px; } .play::after { left: 22px; top: 17px; border-block-width: 11px; border-left-width: 17px; }
+  .toc-t button { min-height: 48px; font-size: 1rem; }
+  .qa summary, .qa-a p, .wait li, .rt-s > span { font-size: 1rem; }
+
+  /* 頁尾 */
+  .talk { margin-top: 48px; } .talk .wrap { padding-block: 28px; }
+  .talk-b .btn { min-height: 46px; }
+  .foot { gap: 20px 24px; padding-block: 30px 28px; font-size: .94rem; }
+  .foot a { padding: 7px 0; }
+
+  /* 飯店、球場 */
+  html .hx-h h1 { font-size: 25px; }
+  html body main :is(.hx-h input, .hx-f a, .hx-k a, .hx-k button, .bp-alt button, .bp-all, .jm-wd button, .zm-ctl button, .zm-back) { border-width: 1px; }
+  html .bp-out ul { max-height: none; overflow: visible; }
+  html .bp-out li { grid-template-columns: 5.2em minmax(0, 1fr); border-top-width: 1px; }
+  html .bp-out li > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+  html .bp-r { border-top-width: 1px; }
+  html :is(.bp-r, .bp-p) h3 { font-size: 18px; }
+
+  /* LINE 只留圓形圖示，不擋內容 */
+  html .fl { width: 48px; height: 48px; min-height: 0; padding: 0; justify-content: center; border: 0; color: #fff; box-shadow: 0 2px 8px rgba(34, 56, 92, .28); }
+  html .fl span { display: none; }
+}
